@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bhagta Bharat Race Captain Dashboard</title>
+<meta name="color-scheme" content="light dark">
+<style>
+:root{--g:#0a8a3f;--gd:#05612b;--gx:#043d1b;--s:#f07d16;--sun:#ffb21a;
+--bg:light-dark(#f6faf7,#0b1810);--card:light-dark(#fff,#10231a);--ink:light-dark(#142019,#ecf3ee);
+--mute:light-dark(#4b5a51,#a9bbb0);--line:light-dark(#d5e6da,#24412f);--soft:light-dark(#eef7f1,#12261a);
+--boys:light-dark(#138a4a,#4cc47f);--girls:light-dark(#f08a1c,#ffa64d);--gt:light-dark(#0a8a3f,#5fd38c);--st:light-dark(#b85700,#ffb36b)}
+*{box-sizing:border-box}
+body.embed .bar img{display:none}body.embed .top{padding:14px max(4vw,14px) 24px}body.embed main{max-width:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{background:linear-gradient(120deg,var(--gx),var(--g) 60%,#3aa63a);color:#fff;padding:18px max(4vw,14px) 26px}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar img{height:52px;background:#fff;border-radius:12px;padding:4px 8px}
+.bar h1{margin:0;font-size:clamp(20px,3vw,28px);line-height:1.15}
+.bar p{margin:2px 0 0;opacity:.85;font-size:14px}
+.cta{margin-left:auto;background:var(--sun);color:#1b0d00;font-weight:800;text-decoration:none;padding:11px 18px;border-radius:999px;white-space:nowrap}
+.cta:hover{background:#ffc94d}.cta.off{opacity:.7;cursor:default}
+main{padding:0 max(4vw,14px) 40px;max-width:1240px;margin:-14px auto 0}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;position:sticky;top:6px;z-index:3;box-shadow:0 6px 18px #0001}
+.filters label{font-size:12px;color:var(--mute);font-weight:700;display:flex;flex-direction:column;gap:2px}
+select{font:inherit;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:150px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.chips button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-top:4px solid var(--g)}
+.kpi:nth-child(2n){border-top-color:var(--s)}
+.kpi b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mute);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:16px}
+.card h2{margin:0 0 2px;font-size:18px}.card .sub{margin:0 0 12px;color:var(--mute);font-size:13px}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}.grid2 .card{margin-top:0}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:220px;border-bottom:1px solid var(--line);padding-top:18px;position:relative}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;position:relative;cursor:default;min-width:0}
+.col .seg{border-radius:0}.col .g{background:var(--girls);border-radius:4px 4px 0 0;margin-bottom:2px}.col .b{background:var(--boys)}
+.col:hover .seg{filter:brightness(1.08)}
+.col em{position:absolute;top:-18px;left:0;right:0;text-align:center;font-style:normal;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.xl{display:flex;gap:6px;margin-top:4px}.xl span{flex:1;text-align:center;font-size:11px;color:var(--mute);min-width:0;overflow:hidden}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:9px;font-size:13px;line-height:1.4;opacity:0;transition:opacity .1s;z-index:9;max-width:240px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:700;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap;cursor:pointer}
+td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right}
+tr:hover td{background:var(--soft)}
+.scroll{overflow-x:auto}
+.dots{display:flex;gap:3px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:inline-block}
+.dots i.on{background:var(--g)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.ok{background:light-dark(#dff3e6,#173d26);color:var(--gt)}.due{background:light-dark(#fff0dd,#3d2a12);color:var(--st)}
+.rank{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--soft);font-weight:800;font-size:12px;margin-right:6px}
+.rank.r1{background:var(--sun);color:#1b0d00}.rank.r2{background:#d9dfe3;color:#222}.rank.r3{background:#e3b48a;color:#2a1400}
+.gbar{height:8px;background:var(--soft);border-radius:4px;min-width:60px;overflow:hidden}.gbar i{display:block;height:100%;background:var(--girls);border-radius:4px}
+footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
+.pdf{font:inherit;font-weight:800;font-size:14px;border:0;background:var(--s);color:#1b0d00;padding:9px 16px;border-radius:999px;cursor:pointer;min-height:40px}
+.pdf:hover{background:#ff9536}.pdf:disabled{opacity:.6;cursor:progress}
+#pdfMsg{flex-basis:100%;margin:0;font-size:13px;color:var(--mute)}#pdfMsg:empty{display:none}
+.toggle{font:inherit;font-size:12px;border:1px solid var(--line);background:none;color:var(--mute);border-radius:8px;padding:3px 8px;cursor:pointer;float:right}
+</style>
+</head>
+<body>
+<div class="top"><div class="bar">
+  <img src="img/logo.png" alt="Bhagta Bharat">
+  <div><h1>Race Captain Dashboard</h1><p>Every Sunday race our captains report, in one place</p></div>
+  <a class="cta" id="formBtn" target="_blank" rel="noopener">＋ Submit race report</a>
+</div></div>
+<main>
+  <div class="filters">
+    <label>Area<select id="fArea"></select></label>
+    <label>Club<select id="fClub"></select></label>
+    <div class="chips" id="fPer" role="group" aria-label="Period">
+      <button data-p="all">Since Oct 2025</button>
+      <button data-p="fy">Since Apr 2026</button>
+      <button data-p="3m">Last 3 months</button>
+    </div>
+    <button id="pdfBtn" class="pdf">⬇ Download PDF</button>
+    <p id="pdfMsg" role="status"></p>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <section class="card">
+      <button class="toggle" id="tbl">Show table</button>
+      <h2>Children at races, by month</h2><p class="sub">Head-counts per race (the same child counts once per race attended)</p>
+      <div class="legend"><span><i style="background:var(--boys)"></i>Boys</span><span><i style="background:var(--girls)"></i>Girls</span></div>
+      <div id="chart"></div>
+    </section>
+    <section class="card">
+      <h2>Top captains</h2><p class="sub">Races reported in this period</p>
+      <div id="caps"></div>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Club scorecard</h2><p class="sub" id="scoreSub">Click a column to sort. Dots show the last 6 months: green means at least one race was reported.</p>
+    <div class="scroll"><table id="clubs"></table></div>
+  </section>
+  <section class="card">
+    <h2>Latest races</h2><p class="sub">Most recent 25 reports for this filter</p>
+    <div class="scroll"><table id="recent"></table></div>
+  </section>
+  <footer id="foot"></footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script src="races-data.js"></script>
+<script>
+// Link to the Google Form captains fill after each race. Paste the form's "Send" link here.
+const FORM_URL = '';
+try{ if(window.parent!==window && window.parent.BB_SOURCE==='live' && window.parent.RACES){ window.RACES=window.parent.RACES; window.META=window.parent.META; } }catch(e){}
+const R = window.RACES, M = window.META;
+const $ = s => document.querySelector(s);
+const fmt = n => n.toLocaleString('en-IN');
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ml = k => MON[+k.slice(5,7)-1] + ' ' + k.slice(2,4);
+const dl = d => +d.slice(8) + ' ' + MON[+d.slice(5,7)-1] + ' ' + d.slice(2,4);
+const lastMonth = M.last.slice(0,7);
+const curMonth = new Date().toISOString().slice(0,7);
+const addM = (k,n) => { let y=+k.slice(0,4), m=+k.slice(5,7)-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+String(m+1).padStart(2,'0'); };
+const st = {area:'', club:'', per:'fy', sort:'n', dir:-1, table:false};
+
+const fb = $('#formBtn');
+if (FORM_URL) fb.href = FORM_URL; else { fb.classList.add('off'); fb.textContent = 'Race report form: link coming'; }
+
+const areas = [...new Set(R.map(r=>r.a))].sort();
+$('#fArea').innerHTML = '<option value="">All areas</option>' + areas.map(a=>`<option>${a}</option>`).join('');
+function clubOpts(){
+  const cs = [...new Set(R.filter(r=>!st.area||r.a==st.area).map(r=>r.c))].sort();
+  $('#fClub').innerHTML = '<option value="">All clubs</option>' + cs.map(c=>`<option>${c}</option>`).join('');
+  $('#fClub').value = st.club;
+}
+$('#fArea').onchange = e => { st.area = e.target.value; st.club=''; clubOpts();draw(); };
+$('#fClub').onchange = e => { st.club = e.target.value; draw(); };
+document.querySelectorAll('#fPer button').forEach(b => b.onclick = () => { st.per = b.dataset.p; draw(); });
+$('#tbl').onclick = () => { st.table = !st.table; draw(); };
+
+function from(){ return st.per=='all' ? '0' : st.per=='fy' ? '2026-04' : addM(lastMonth,-2); }
+function rows(){ const f=from(); return R.filter(r => (!st.area||r.a==st.area) && (!st.club||r.c==st.club) && r.d.slice(0,7)>=f); }
+
+const tip = $('#tip');
+function showTip(e, html){ tip.innerHTML = html; tip.style.opacity = 1; const x=Math.min(e.clientX+14, innerWidth-250); tip.style.left = x+'px'; tip.style.top = (e.clientY+14)+'px'; }
+document.addEventListener('mouseover', e => { const t=e.target.closest('[data-tip]'); if(!t) tip.style.opacity=0; });
+document.addEventListener('mousemove', e => { const t=e.target.closest('[data-tip]'); if(t) showTip(e, t.dataset.tip); });
+
+function monthStats(rs){
+  const months=[]; for(let k=st.per=='all'?M.first.slice(0,7):from(); k<=lastMonth; k=addM(k,1)) months.push(k);
+  const bym = Object.fromEntries(months.map(k=>[k,{r:0,n:0,b:0,g:0}]));
+  rs.forEach(r=>{const o=bym[r.d.slice(0,7)]; if(o){o.r++;o.n+=r.n;o.b+=r.b;o.g+=r.g;}});
+  return {months,bym,max:Math.max(1,...months.map(k=>Math.max(bym[k].n,bym[k].b+bym[k].g)))};
+}
+function capStats(rs){
+  const cap = {};
+  rs.forEach(r => r.o.split(/\s*(?:,|&|\band\b|\bor\b)\s*/i).filter(x=>x && x!='All').forEach(o => {
+    const c = cap[o] ||= {r:0,n:0,clubs:new Set()}; c.r++; c.n+=r.n; c.clubs.add(r.c); }));
+  return Object.entries(cap).sort((a,b)=>b[1].r-a[1].r||b[1].n-a[1].n);
+}
+function clubStats(){
+  const cl = {};
+  R.filter(r=>(!st.area||r.a==st.area)&&(!st.club||r.c==st.club)).forEach(r=>{
+    const c = cl[r.a+'|'+r.c] ||= {a:r.a,c:r.c,r:0,n:0,b:0,g:0,last:'',m:new Set()};
+    c.m.add(r.d.slice(0,7)); if(r.d>c.last) c.last=r.d;
+    if (r.d.slice(0,7)>=from()){ c.r++; c.n+=r.n; c.b+=r.b; c.g+=r.g; }
+  });
+  const list = Object.values(cl).filter(c=>c.r||c.last.slice(0,7)>=addM(lastMonth,-5));
+  list.forEach(c=>{c.avg=c.r?Math.round(c.n/c.r):0; c.gp=c.b+c.g?Math.round(c.g/(c.b+c.g)*100):0;});
+  return list;
+}
+function kpiList(rs){
+  const sum = k => rs.reduce((s,r)=>s+r[k],0);
+  const n=sum('n'), b=sum('b'), g=sum('g'), races=rs.length;
+  return [[fmt(races),'Races reported'],[fmt(n),'Children at races'],[races?fmt(Math.round(n/races)):'-','Average per race'],
+    [(b+g?Math.round(g/(b+g)*100):0)+'%','Girls'],[fmt(sum('l')),'Leader turn-outs'],[String(new Set(rs.map(r=>r.a+'|'+r.c)).size),'Clubs reporting']];
+}
+function draw(){
+  document.querySelectorAll('#fPer button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p==st.per));
+  const rs = rows();
+  $('#kpis').innerHTML = kpiList(rs).map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  // monthly chart
+  const {months,bym,max} = monthStats(rs);
+  if (st.table){
+    $('#tbl').textContent='Show chart';
+    $('#chart').innerHTML = `<table><tr><th>Month</th><th class=n>Races</th><th class=n>Children</th><th class=n>Boys</th><th class=n>Girls</th></tr>${months.map(k=>{const o=bym[k];return `<tr><td>${ml(k)}</td><td class=n>${o.r}</td><td class=n>${fmt(o.n)}</td><td class=n>${fmt(o.b)}</td><td class=n>${fmt(o.g)}</td></tr>`}).join('')}</table>`;
+  } else {
+    $('#tbl').textContent='Show table';
+    $('#chart').innerHTML = `<div class="chart">${months.map(k=>{const o=bym[k];
+      return `<div class="col" data-tip="<b>${ml(k)}</b><br>${o.r} races · ${fmt(o.n)} children<br>Boys ${fmt(o.b)} · Girls ${fmt(o.g)}">
+        ${o.n?`<em>${fmt(o.n)}</em>`:''}<div class="seg g" style="height:${o.g/max*100}%"></div><div class="seg b" style="height:${o.b/max*100}%"></div></div>`}).join('')}</div>
+      <div class="xl">${months.map(k=>`<span>${MON[+k.slice(5,7)-1]}${k.endsWith('01')||k==months[0]?'<br>'+k.slice(0,4):''}</span>`).join('')}</div>`;
+  }
+
+  // captains (split joint entries like "Manish and Love")
+  const top = capStats(rs).slice(0,8);
+  $('#caps').innerHTML = top.length ? `<table>${top.map(([o,c],i)=>`<tr><td><span class="rank ${i<3?'r'+(i+1):''}">${i+1}</span>${o}<br><small style="color:var(--mute)">${[...c.clubs].join(', ')}</small></td><td class=n><b>${c.r}</b> races<br><small style="color:var(--mute)">${fmt(c.n)} children</small></td></tr>`).join('')}</table>` : '<p class="sub">No reports in this period.</p>';
+
+  // club scorecard
+  const last6 = Array.from({length:6},(_,i)=>addM(lastMonth,i-5));
+  const list = clubStats();
+  const k=st.sort; list.sort((x,y)=> (typeof x[k]=='string'? x[k].localeCompare(y[k]) : x[k]-y[k]) * st.dir);
+  const H=[['c','Club'],['a','Area'],['r','Races','n'],['n','Children','n'],['avg','Avg / race','n'],['gp','Girls %'],['last','Last race'],['', 'Last 6 months'],['', lastMonth==M.last.slice(0,7)?ml(lastMonth):'']];
+  $('#clubs').innerHTML = `<tr>${H.map(([k,l,c])=>`<th class="${c||''}" ${k?`data-k="${k}"`:''}>${l}${st.sort==k?(st.dir<0?' ▼':' ▲'):''}</th>`).join('')}</tr>` +
+    list.map(c=>`<tr><td><b>${c.c}</b></td><td>${c.a}</td><td class=n>${c.r}</td><td class=n>${fmt(c.n)}</td><td class=n>${c.avg||'–'}</td>
+      <td><div style="display:flex;align-items:center;gap:6px"><div class="gbar"><i style="width:${c.gp}%"></i></div>${c.gp}%</div></td>
+      <td>${dl(c.last)}</td><td><div class="dots">${last6.map(m=>`<i class="${c.m.has(m)?'on':''}" data-tip="${ml(m)}: ${c.m.has(m)?'race reported':'no report'}"></i>`).join('')}</div></td>
+      <td>${c.m.has(lastMonth)?'<span class="pill ok">✓ Done</span>':(lastMonth==curMonth?'<span class="pill due">● Not yet</span>':'<span class="pill due">● Missed</span>')}</td></tr>`).join('');
+  document.querySelectorAll('#clubs th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k; st.dir = st.sort==k? -st.dir : (['c','a'].includes(k)?1:-1); st.sort=k; draw();});
+
+  // recent
+  const rec = rs.slice().sort((a,b)=>b.d.localeCompare(a.d)).slice(0,25);
+  $('#recent').innerHTML = `<tr><th>Date</th><th>Club</th><th>Area</th><th>Type</th><th class=n>Children</th><th class=n>Boys</th><th class=n>Girls</th><th class=n>Leaders</th><th>Reported by</th></tr>` +
+    rec.map(r=>`<tr><td>${dl(r.d)}</td><td>${r.c}</td><td>${r.a}</td><td>${r.t}</td><td class=n><b>${r.n}</b></td><td class=n>${r.b}</td><td class=n>${r.g}</td><td class=n>${r.l||'–'}</td><td>${r.o}</td></tr>`).join('');
+}
+$('#foot').innerHTML = `Data from the captains' race report form: ${M.races} races from ${dl(M.first)} to ${dl(M.last)}, updated ${dl(M.updated)}. ${M.dups} duplicate submissions were removed and club names were tidied (for example "Noida steduim" counts as Noida Stadium). “Not yet” means no race has been reported for that club in ${ml(lastMonth)} so far.`;
+
+// ---- PDF export of the current filter ----
+const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'];
+const loadJs = src => new Promise((ok,no) => { const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('lib')); document.head.append(s); });
+const EMBED = window.self !== window.top;
+const pend = {};
+let dlApi = null;   // standalone: the downloads namespace
+let dlOk = null;    // true / false / null (unknown yet)
+if (EMBED) {
+  addEventListener('message', e => {
+    if (e.source !== parent) return;
+    const m = e.data || {};
+    if ('bbDl' in m) dlOk = !!m.bbDl;
+    if (m.bbSaved && pend[m.bbSaved.id]) { const p = pend[m.bbSaved.id]; delete pend[m.bbSaved.id]; m.bbSaved.err ? p.no({code:m.bbSaved.err}) : p.ok(m.bbSaved); }
+  });
+  parent.postMessage({bbDlAsk:1}, '*');
+} else if (window.claude && claude.use) {
+  claude.use('downloads').then(d => { dlApi = d; dlOk = !!d; }).catch(() => { dlOk = false; });
+} else dlOk = false;
+function saveFile(filename, buf){
+  if (!EMBED) return dlApi ? dlApi.save({filename, data: buf}) : Promise.reject({code:'unavailable'});
+  return new Promise((ok,no) => { const id = Date.now()+'-'+Math.random(); pend[id] = {ok,no}; parent.postMessage({bbSave:{id, fn:filename, buf}}, '*', [buf]); });
+}
+function scopeText(){
+  const per = st.per=='all' ? 'Since Oct 2025' : st.per=='fy' ? 'Since Apr 2026' : 'Last 3 months ('+ml(from())+' to '+ml(lastMonth)+')';
+  return [st.club||'All clubs', st.area||'All areas', per].join('  |  ');
+}
+async function logoData(){
+  try { const im = new Image(); im.src = 'img/logo.png'; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    c.getContext('2d').drawImage(im,0,0); return c.toDataURL('image/png'); } catch { return null; }
+}
+async function makePdf(){
+  if (!window.jspdf) { await loadJs(LIBS[0]); await loadJs(LIBS[1]); }
+  const doc = new window.jspdf.jsPDF({unit:'pt', format:'a4'});
+  const W = 595.28, Mg = 36, G = [10,138,63], GD = [5,97,43], S = [240,125,22], INK = [20,32,25], MU = [90,104,96];
+  const rs = rows();
+  doc.setFillColor(...GD); doc.rect(0,0,W,86,'F');
+  const logo = await logoData();
+  if (logo) { doc.setFillColor(255,255,255); doc.roundedRect(Mg,16,128,54,8,8,'F'); doc.addImage(logo,'PNG',Mg+6,19,116,48.9); }
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(20);
+  doc.text('Sunday race report', Mg+146, 42);
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text(scopeText(), Mg+146, 60);
+  doc.text('Generated '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'  |  data to '+dl(M.last), Mg+146, 74);
+  let y = 104; const kw = (W-2*Mg-2*10)/3, kh = 50;
+  kpiList(rs).forEach(([v,l],i) => {
+    const x = Mg + (i%3)*(kw+10), yy = y + Math.floor(i/3)*(kh+10);
+    doc.setFillColor(238,247,241); doc.roundedRect(x,yy,kw,kh,6,6,'F');
+    doc.setFillColor(...(i%2?S:G)); doc.rect(x,yy,kw,3,'F');
+    doc.setTextColor(...INK); doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.text(v, x+12, yy+27);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...MU); doc.text(l, x+12, yy+41);
+  });
+  y += 2*kh + 10 + 26;
+  const {months,bym,max} = monthStats(rs);
+  doc.setTextColor(...INK); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text('Children at races, by month', Mg, y);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  doc.setFillColor(...G); doc.rect(W-Mg-110,y-8,8,8,'F'); doc.setTextColor(...MU); doc.text('Boys', W-Mg-98, y-1);
+  doc.setFillColor(...S); doc.rect(W-Mg-60,y-8,8,8,'F'); doc.text('Girls', W-Mg-48, y-1);
+  const ch = 130, top = y+22, base = top+ch, cw = (W-2*Mg)/Math.max(1,months.length), bw = Math.min(34, cw*0.72);
+  doc.setDrawColor(213,230,218); doc.line(Mg, base, W-Mg, base);
+  months.forEach((k,i) => {
+    const o = bym[k], x = Mg + i*cw + (cw-bw)/2, hb = o.b/max*ch, hg = o.g/max*ch;
+    if (hb) { doc.setFillColor(...G); doc.rect(x, base-hb, bw, hb, 'F'); }
+    if (hg) { doc.setFillColor(...S); doc.rect(x, base-hb-hg-1, bw, hg, 'F'); }
+    doc.setFontSize(7.5); doc.setTextColor(...MU);
+    if (o.n) doc.text(fmt(o.n), x+bw/2, base-Math.max(hb+hg, o.n/max*ch)-4, {align:'center'});
+    doc.text(MON[+k.slice(5,7)-1]+(k.endsWith('01')||i==0?' '+k.slice(2,4):''), x+bw/2, base+11, {align:'center'});
+  });
+  y = base + 34;
+  const TH = {fillColor:GD, textColor:255, fontStyle:'bold', fontSize:8.5};
+  const BODY = {fontSize:8.5, textColor:INK, cellPadding:4};
+  const ALT = {fillColor:[244,250,246]};
+  const head = t => { doc.setTextColor(...INK); doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(t, Mg, y); y += 8; };
+  const list = clubStats().sort((a,b)=>b.n-a.n);
+  if (y > 700) { doc.addPage(); y = 50; }
+  head('Club scorecard');
+  doc.autoTable({startY:y, margin:{left:Mg,right:Mg}, headStyles:TH, bodyStyles:BODY, alternateRowStyles:ALT,
+    head:[['Club','Area','Races','Children','Avg / race','Girls %','Last race', ml(lastMonth)]],
+    body: list.map(c=>[c.c,c.a,c.r,fmt(c.n),c.avg||'-',c.gp+'%',dl(c.last), c.m.has(lastMonth)?'Done':(lastMonth==curMonth?'Not yet':'Missed')]),
+    columnStyles:{2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'}},
+    didParseCell: d => { if (d.section=='body' && d.column.index==7) d.cell.styles.textColor = d.cell.raw=='Done' ? G : [184,87,0]; }});
+  y = doc.lastAutoTable.finalY + 28;
+  const caps = capStats(rs).slice(0,15);
+  if (caps.length) {
+    if (y > 720) { doc.addPage(); y = 50; }
+    head('Top captains (races reported)');
+    doc.autoTable({startY:y, margin:{left:Mg,right:Mg}, headStyles:TH, bodyStyles:BODY, alternateRowStyles:ALT,
+      head:[['#','Captain','Races','Children','Clubs']],
+      body: caps.map(([o,c],i)=>[i+1,o,c.r,fmt(c.n),[...c.clubs].join(', ')]),
+      columnStyles:{0:{cellWidth:22},2:{halign:'right',cellWidth:44},3:{halign:'right',cellWidth:56}}});
+    y = doc.lastAutoTable.finalY + 28;
+  }
+  if (y > 720) { doc.addPage(); y = 50; }
+  head('All races in this report ('+rs.length+')');
+  doc.autoTable({startY:y, margin:{left:Mg,right:Mg}, headStyles:TH, bodyStyles:BODY, alternateRowStyles:ALT,
+    head:[['Date','Club','Area','Type','Children','Boys','Girls','Leaders','Reported by']],
+    body: rs.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(r=>[dl(r.d),r.c,r.a,r.t,r.n,r.b,r.g,r.l||'-',r.o]),
+    columnStyles:{4:{halign:'right'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'}}});
+  const pages = doc.getNumberOfPages();
+  for (let i=1; i<=pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(...MU);
+    doc.text("Bhagta Bharat  |  From race captains' Sunday race reports. Children are head-counts per race.", Mg, 820);
+    doc.text(i+' / '+pages, W-Mg, 820, {align:'right'}); }
+  return doc.output('arraybuffer');
+}
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const NOT_HERE = 'PDF download works when this page is opened on claude.ai by someone signed in to the Bhagta Bharat team.';
+$('#pdfBtn').onclick = async () => {
+  const b = $('#pdfBtn'), msg = $('#pdfMsg');
+  if (dlOk === false) { msg.textContent = NOT_HERE; return; }
+  b.disabled = true; msg.textContent = 'Preparing the PDF...';
+  try {
+    const buf = await makePdf();
+    const name = 'BB-race-report-' + slug(st.club||st.area||'all-areas') + '-' + new Date().toLocaleDateString('en-CA') + '.pdf';
+    msg.textContent = 'Confirm the download in the box that opens.';
+    await saveFile(name, buf);
+    msg.textContent = 'Saved ' + name;
+  } catch (e) {
+    const c = e && e.code;
+    msg.textContent = c=='declined' ? 'Download cancelled.' : c=='rate_limited' ? 'A download box is already open. Try again in a moment.'
+      : (e && e.message=='lib') ? 'Could not load the PDF tool. Check the connection and try again.' : NOT_HERE;
+  } finally { b.disabled = false; }
+};
+clubOpts(); draw();
+if (window.self !== window.top) {
+  document.body.classList.add('embed');
+  const post = () => parent.postMessage({bbRacesHeight: document.documentElement.scrollHeight}, '*');
+  new ResizeObserver(post).observe(document.body); post();
+}
+</script>
+</body>
+</html>
