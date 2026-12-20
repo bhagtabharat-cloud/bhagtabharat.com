@@ -27,6 +27,13 @@ select{font:inherit;padding:7px 10px;border-radius:9px;border:1px solid var(--li
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 .chips button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer}
 .chips button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.custom{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;flex-basis:100%;justify-content:flex-end}
+.custom[hidden]{display:none}
+.custom input{font:inherit;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:40px}
+.custom label{font-size:12px;color:var(--mute);font-weight:700;display:flex;flex-direction:column;gap:2px}
+.custom button{font:inherit;font-weight:700;border:0;background:var(--g);color:#fff;padding:0 18px;min-height:40px;border-radius:999px;cursor:pointer}
+#fCErr{color:#b3261e;font-weight:600;font-size:13px;flex-basis:100%;text-align:right}#fCErr:empty{display:none}
+@media(max-width:600px){.filters{position:static}.chips{margin-left:0}.custom{justify-content:flex-start}.custom label{flex:1 1 130px}.custom input{width:100%}#fCErr{text-align:left}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-top:4px solid var(--g)}
 .kpi:nth-child(2n){border-top-color:var(--s)}
@@ -79,7 +86,14 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
       <button data-p="all">Since Oct 2025</button>
       <button data-p="fy">Since Apr 2026</button>
       <button data-p="3m">Last 3 months</button>
+      <button data-p="custom" aria-expanded="false" aria-controls="fCustom">Custom dates</button>
     </div>
+    <form id="fCustom" class="custom" hidden>
+      <label>From<input type="date" id="fFrom" required></label>
+      <label>To<input type="date" id="fTo" required></label>
+      <button type="submit">Show</button>
+      <span id="fCErr" role="alert"></span>
+    </form>
     <button id="pdfBtn" class="pdf">⬇ Download PDF</button>
     <p id="pdfMsg" role="status"></p>
   </div>
@@ -110,7 +124,7 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
 <script src="races-data.js"></script>
 <script>
 // Link to the Google Form captains fill after each race. Paste the form's "Send" link here.
-const FORM_URL = '';
+const FORM_URL = 'app/#race';
 try{ if(window.parent!==window && window.parent.BB_SOURCE==='live' && window.parent.RACES){ window.RACES=window.parent.RACES; window.META=window.parent.META; } }catch(e){}
 const R = window.RACES, M = window.META;
 const $ = s => document.querySelector(s);
@@ -121,10 +135,11 @@ const dl = d => +d.slice(8) + ' ' + MON[+d.slice(5,7)-1] + ' ' + d.slice(2,4);
 const lastMonth = M.last.slice(0,7);
 const curMonth = new Date().toISOString().slice(0,7);
 const addM = (k,n) => { let y=+k.slice(0,4), m=+k.slice(5,7)-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+String(m+1).padStart(2,'0'); };
-const st = {area:'', club:'', per:'fy', sort:'n', dir:-1, table:false};
+const st = {area:'', club:'', per:'fy', sort:'n', dir:-1, table:false, cf:'', ct:''};
+const today = new Date().toLocaleDateString('en-CA');
 
 const fb = $('#formBtn');
-if (FORM_URL) fb.href = FORM_URL; else { fb.classList.add('off'); fb.textContent = 'Race report form: link coming'; }
+if (FORM_URL) { fb.href = FORM_URL; fb.textContent = '＋ Report a race'; } else { fb.classList.add('off'); fb.textContent = 'Race report form: link coming'; }
 
 const areas = [...new Set(R.map(r=>r.a))].sort();
 $('#fArea').innerHTML = '<option value="">All areas</option>' + areas.map(a=>`<option>${a}</option>`).join('');
@@ -135,11 +150,22 @@ function clubOpts(){
 }
 $('#fArea').onchange = e => { st.area = e.target.value; st.club=''; clubOpts();draw(); };
 $('#fClub').onchange = e => { st.club = e.target.value; draw(); };
-document.querySelectorAll('#fPer button').forEach(b => b.onclick = () => { st.per = b.dataset.p; draw(); });
+document.querySelectorAll('#fPer button').forEach(b => b.onclick = () => {
+  if (b.dataset.p=='custom'){ const f=$('#fCustom'); const open=f.hidden; f.hidden=!open; b.setAttribute('aria-expanded',open);
+    if(open){ if(!$('#fFrom').value){ $('#fFrom').value=addM(today.slice(0,7),-1)+'-01'; $('#fTo').value=today; } $('#fFrom').focus(); }
+    return; }
+  $('#fCustom').hidden=true; $('#fPer [data-p=custom]').setAttribute('aria-expanded','false'); st.per = b.dataset.p; draw(); });
+$('#fFrom').max = $('#fTo').max = today;
+$('#fCustom').onsubmit = e => { e.preventDefault(); const a=$('#fFrom').value, b=$('#fTo').value, er=$('#fCErr');
+  if(!a||!b){ er.textContent='Pick both dates.'; return; }
+  if(a>b){ er.textContent='The From date must be on or before the To date.'; return; }
+  er.textContent=''; st.cf=a; st.ct=b; st.per='custom'; draw(); };
 $('#tbl').onclick = () => { st.table = !st.table; draw(); };
 
-function from(){ return st.per=='all' ? '0' : st.per=='fy' ? '2026-04' : addM(lastMonth,-2); }
-function rows(){ const f=from(); return R.filter(r => (!st.area||r.a==st.area) && (!st.club||r.c==st.club) && r.d.slice(0,7)>=f); }
+function from(){ return st.per=='all' ? '0' : st.per=='fy' ? '2026-04' : st.per=='custom' ? st.cf.slice(0,7) : addM(lastMonth,-2); }
+function inPer(r){ return st.per=='custom' ? (r.d>=st.cf && r.d<=st.ct) : r.d.slice(0,7)>=from(); }
+function toMonth(){ return st.per=='custom' && st.ct.slice(0,7)<lastMonth ? st.ct.slice(0,7) : lastMonth; }
+function rows(){ return R.filter(r => (!st.area||r.a==st.area) && (!st.club||r.c==st.club) && inPer(r)); }
 
 const tip = $('#tip');
 function showTip(e, html){ tip.innerHTML = html; tip.style.opacity = 1; const x=Math.min(e.clientX+14, innerWidth-250); tip.style.left = x+'px'; tip.style.top = (e.clientY+14)+'px'; }
@@ -147,7 +173,7 @@ document.addEventListener('mouseover', e => { const t=e.target.closest('[data-ti
 document.addEventListener('mousemove', e => { const t=e.target.closest('[data-tip]'); if(t) showTip(e, t.dataset.tip); });
 
 function monthStats(rs){
-  const months=[]; for(let k=st.per=='all'?M.first.slice(0,7):from(); k<=lastMonth; k=addM(k,1)) months.push(k);
+  const months=[]; for(let k=st.per=='all'?M.first.slice(0,7):from(); k<=toMonth(); k=addM(k,1)) months.push(k);
   const bym = Object.fromEntries(months.map(k=>[k,{r:0,n:0,b:0,g:0}]));
   rs.forEach(r=>{const o=bym[r.d.slice(0,7)]; if(o){o.r++;o.n+=r.n;o.b+=r.b;o.g+=r.g;}});
   return {months,bym,max:Math.max(1,...months.map(k=>Math.max(bym[k].n,bym[k].b+bym[k].g)))};
@@ -163,7 +189,7 @@ function clubStats(){
   R.filter(r=>(!st.area||r.a==st.area)&&(!st.club||r.c==st.club)).forEach(r=>{
     const c = cl[r.a+'|'+r.c] ||= {a:r.a,c:r.c,r:0,n:0,b:0,g:0,last:'',m:new Set()};
     c.m.add(r.d.slice(0,7)); if(r.d>c.last) c.last=r.d;
-    if (r.d.slice(0,7)>=from()){ c.r++; c.n+=r.n; c.b+=r.b; c.g+=r.g; }
+    if (inPer(r)){ c.r++; c.n+=r.n; c.b+=r.b; c.g+=r.g; }
   });
   const list = Object.values(cl).filter(c=>c.r||c.last.slice(0,7)>=addM(lastMonth,-5));
   list.forEach(c=>{c.avg=c.r?Math.round(c.n/c.r):0; c.gp=c.b+c.g?Math.round(c.g/(c.b+c.g)*100):0;});
@@ -240,7 +266,7 @@ function saveFile(filename, buf){
   return new Promise((ok,no) => { const id = Date.now()+'-'+Math.random(); pend[id] = {ok,no}; parent.postMessage({bbSave:{id, fn:filename, buf}}, '*', [buf]); });
 }
 function scopeText(){
-  const per = st.per=='all' ? 'Since Oct 2025' : st.per=='fy' ? 'Since Apr 2026' : 'Last 3 months ('+ml(from())+' to '+ml(lastMonth)+')';
+  const per = st.per=='all' ? 'Since Oct 2025' : st.per=='fy' ? 'Since Apr 2026' : st.per=='custom' ? dl(st.cf)+' to '+dl(st.ct) : 'Last 3 months ('+ml(from())+' to '+ml(lastMonth)+')';
   return [st.club||'All clubs', st.area||'All areas', per].join('  |  ');
 }
 async function logoData(){
