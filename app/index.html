@@ -211,11 +211,13 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </style>
   <div class="box">
     <h2 style="font-size:26px">Report a Sunday race</h2>
-    <p class="mute">Pick everything from the lists. Kids, boys, girls and leaders come straight from the QR check-ins for that race and club. Only the winners count is set by hand. Your report goes to the admin team for approval, then into the race report sheet and the website.</p>
+    <p class="mute">Pick everything from the lists. Kids, boys, girls and leaders come straight from the QR check-ins at that club’s race. Only the winners count is set by hand. Your report goes to the admin team for approval, then into the race report sheet and the website.</p>
     <div class="grid" style="margin-top:12px">
-      <label>Race or session<select id="rcEv"></select></label>
+      <label>Race or session<select id="rcKind"><option value="race">Sunday race</option><option value="session">Session</option></select></label>
+      <label>Date<input type="date" id="rcDate"></label>
+      <label>Area<select id="rcArea"></select></label>
       <label>Club<select id="rcClub"></select></label>
-      <label>Race run by<select id="rcOwner"></select></label>
+      <label>Club captain<select id="rcOwner"></select></label>
     </div>
     <p class="mute" style="margin:14px 0 6px">Race type</p>
     <div class="pick" id="rcType"></div>
@@ -228,13 +230,14 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <div class="box" style="margin-top:14px">
     <h3 style="font-size:22px;margin-bottom:6px">Race reports</h3>
     <p class="mute" id="rcWho"></p>
-    <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Club</th><th>Type</th><th>Run by</th><th>Kids</th><th>Boys / girls</th><th>Leaders</th><th>Status</th><th></th></tr></thead><tbody id="rcList"></tbody></table></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Club</th><th>Type</th><th>Club captain</th><th>Kids</th><th>Boys / girls</th><th>Leaders</th><th>Status</th><th></th></tr></thead><tbody id="rcList"></tbody></table></div>
   </div>
 </section>
 <section id="v-report" class="hide">
   <div class="box">
+    <label style="max-width:520px;margin-bottom:10px">Race or session<select id="rEv"></select></label>
     <h2 style="font-size:26px" id="rTitle">Report</h2>
-    <p class="mute" id="rSub">Pick an event on the Scan tab.</p>
+    <p class="mute" id="rSub">Pick a race or session above.</p>
     <div class="row"><button class="ind" type="button" id="csvBtn">Download CSV</button><button type="button" id="copyBtn">Copy as CSV</button><span class="mute" id="rMsg"></span></div>
   </div>
   <div class="stats" id="rStats"></div>
@@ -381,6 +384,7 @@ $('#evNew').addEventListener('submit',async e=>{e.preventDefault();const em=$('#
     if(!s.exists)await ref.set({date,type,venue,area,city:area,address,lat:g?.lat??null,lng:g?.lng??null,createdAt:Date.now(),createdBy:me});
     store('bbEv',id);store('bbVenue',venue);pick(id);$('#evNew').classList.add('hide');$('#evVenue').value='';if(sel===NEWV)setTimeout(()=>{$('#evVenueSel').value=venue;showVenue()},300);flash('ok','Event ready — start scanning.')}
   catch(err){flash('err',errMsg(err));em.textContent=errMsg(err)+(err?.message?' ('+err.message+')':'')}});
+$('#rEv').addEventListener('change',e=>{if(!e.target.value)return;store('bbEv',e.target.value);$('#evSel').value=e.target.value;pick(e.target.value);setTimeout(renderReport,50)});
 $('#evSel').addEventListener('change',e=>{store('bbEv',e.target.value||null);const ev=events.find(x=>x.id===e.target.value);if(ev)store('bbVenue',ev.venue);pick(e.target.value)});
 
 function renderEvents(){const sel=$('#evSel'),v=cur?.id||load('bbEv')||'';
@@ -492,7 +496,8 @@ $('#pdfBtn').onclick=async()=>{const list=cardPeople(),m=$('#cMsg');if(!list.len
 
 /* ---------- report ---------- */
 function rows(){return [...att.values()].sort((a,b)=>(a.club||'').localeCompare(b.club||'')||a.name.localeCompare(b.name))}
-function renderReport(){if(!cur){$('#rTitle').textContent='Report';$('#rSub').textContent='Pick an event on the Scan tab.';$('#rStats').innerHTML='';$('#rClubs').innerHTML='';$('#rList').innerHTML='';return}
+function renderReport(){const re=$('#rEv'),rl=events.filter(e=>!e.planned||e.id===cur?.id);re.innerHTML=rl.length?rl.map(e=>`<option value="${esc(e.id)}">${esc(evLabel(e))}</option>`).join(''):'<option value="">No races or sessions yet</option>';if(cur)re.value=cur.id;
+  if(!cur){$('#rTitle').textContent='Report';$('#rSub').textContent='Pick an event on the Scan tab.';$('#rStats').innerHTML='';$('#rClubs').innerHTML='';$('#rList').innerHTML='';return}
   $('#rTitle').textContent=evLabel(cur);$('#rSub').textContent=`${att.size} marked · updates live`;
   $('#rStats').innerHTML=statHtml(counts());
   const by={},regBy={};for(const p of people.values())if(p.type==='kid'&&p.active!==false)regBy[p.club||'—']=(regBy[p.club||'—']||0)+1;
@@ -551,7 +556,7 @@ $('#copyBtn').onclick=async()=>{if(!cur)return;try{await navigator.clipboard.wri
 /* ---------- race report (captains) and approval (admins) ---------- */
 const RACE_SHEET='1NSwSzQiPWoaYmls_4MOyUiR7SRoB4FdYkHqPh_AcQU8',RACE_RANGE="'Form responses 2'!A1";
 const RTYPES=['Fun Run','Mini Race','Activities','BB Event'],WORDS=['All good','Great energy','Low turnout','Rain affected','New club launch','Parents joined in'];
-let races=new Map(),appr=new Map(),rc={type:'Fun Run',words:'All good',n:{total:0,boys:0,girls:0,unset:0,winners:18,leaders:0},ev:'',club:''},mcpNs=null;
+let races=new Map(),appr=new Map(),rc={type:'Fun Run',words:'All good',n:{total:0,boys:0,girls:0,unset:0,winners:18,leaders:0},ev:'',club:'',area:'',kind:'race',date:''},mcpNs=null;
 const nth=d=>{const n=Math.ceil(+d.slice(8)/7);return n+(['st','nd','rd'][n-1]||'th')+' Sunday'};
 const dmy=d=>d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
 const stamp=ms=>{const d=new Date(ms),p=x=>String(x).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
@@ -561,18 +566,24 @@ function countsHtml(){const A=[['total','Kids checked in'],['boys','Boys'],['gir
   return A.map(([k,l])=>`<div><small>${l} · from QR</small><b id="rcN-${k}" style="font:700 30px/1 'Barlow Condensed',sans-serif">${rc.n[k]}</b></div>`).join('')+
   `<div><small>Winners (medals)</small><div class="step"><button type="button" data-n="winners" data-d="-1" aria-label="Fewer winners">−</button><b id="rcN-winners">${rc.n.winners}</b><button type="button" data-n="winners" data-d="1" aria-label="More winners">+</button></div></div>`}
 async function fillCounts(){Object.assign(rc.n,{total:0,boys:0,girls:0,unset:0,leaders:0});const m=$('#rcMsg');m.textContent='';
-  if(rc.ev&&rc.club&&db){try{const s=await db.collection(`events/${rc.ev}/attendance`).get();
-    for(const d of s.docs){const a=d.data();if((a.club||'')!==rc.club)continue;if(a.type==='kid'){rc.n.total++;const g=people.get(a.personId)?.gender;if(g==='girl')rc.n.girls++;else if(g==='boy')rc.n.boys++;else rc.n.unset++}else rc.n.leaders++}
+  rc.ev=rc.date&&rc.club?`${rc.date}-${rc.kind}-${slug(rc.club)}`:'';
+  if(rc.ev&&db){try{const s=await db.collection(`events/${rc.ev}/attendance`).get();
+    for(const d of s.docs){const a=d.data();if(a.type==='kid'){rc.n.total++;const g=people.get(a.personId)?.gender;if(g==='girl')rc.n.girls++;else if(g==='boy')rc.n.boys++;else rc.n.unset++}else rc.n.leaders++}
     if(rc.n.unset)m.textContent=`${rc.n.unset} kid${rc.n.unset>1?'s have':' has'} no gender saved, so ${rc.n.unset>1?'they are':'is'} in the total but not in boys or girls. An admin can set it on the Kids & leaders tab.`}catch(e){m.textContent='Couldn’t read the check-ins for this event.'}}
   $('#rcCounts').innerHTML=countsHtml()}
+const lastSun=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function rcAreas(){const vs=[...venues.values()].filter(v=>v.active!==false);return vs.length?[...new Set(vs.map(v=>v.area))].sort():Object.keys(AREAS)}
+function rcClubs(a){const vs=[...venues.values()].filter(v=>v.active!==false&&v.area===a).map(v=>v.name);return [...new Set(vs.length?vs:(AREAS[a]||[]))].sort()}
 function renderRace(){if($('#v-race').classList.contains('hide'))return;
-  const evs=events.filter(e=>!e.planned).slice(0,30),es=$('#rcEv');es.innerHTML=evs.length?evs.map(e=>`<option value="${esc(e.id)}">${esc(evLabel(e))}</option>`).join(''):'<option value="">No events yet. Start one on the Scan tab.</option>';
-  if(!evs.find(e=>e.id===rc.ev))rc.ev=evs[0]?.id||'';es.value=rc.ev;
-  const cl=clubs(),cs=$('#rcClub');cs.innerHTML=cl.length?cl.map(c=>`<option>${esc(c)}</option>`).join(''):'<option value="">No clubs yet</option>';
+  $('#rcKind').value=rc.kind;if(!rc.date)rc.date=rc.kind==='race'?lastSun():today();$('#rcDate').value=rc.date;$('#rcDate').max=today();
+  const al=rcAreas(),as=$('#rcArea');as.innerHTML=al.map(a=>`<option>${esc(a)}</option>`).join('');if(!al.includes(rc.area))rc.area=al.includes(load('bbArea'))?load('bbArea'):al[0]||'';as.value=rc.area;
+  const cl=rcClubs(rc.area),cs=$('#rcClub');cs.innerHTML=cl.length?cl.map(c=>`<option>${esc(c)}</option>`).join(''):'<option value="">No clubs in this area yet</option>';
   if(!cl.includes(rc.club))rc.club=cl[0]||'';cs.value=rc.club;
-  const vols=[...people.values()].filter(p=>p.type==='volunteer'&&p.active!==false),mine=vols.filter(p=>p.club===rc.club).sort((a,b)=>(b.role==='Race Captain')-(a.role==='Race Captain')),rest=vols.filter(p=>p.club!==rc.club);
-  const os=$('#rcOwner'),ov=os.value;os.innerHTML=(mine.length?`<optgroup label="${esc(rc.club)}">${mine.map(p=>`<option value="${esc(p.name)}">${esc(p.name)}${p.role?' · '+esc(p.role):''}</option>`).join('')}</optgroup>`:'')+(rest.length?`<optgroup label="Other clubs">${rest.map(p=>`<option>${esc(p.name)}</option>`).join('')}</optgroup>`:'')||'<option value="">Add volunteers first</option>';
-  if([...os.options].some(o=>o.value===ov))os.value=ov;
+  const v=[...venues.values()].find(x=>x.area===rc.area&&x.name===rc.club),capt=String(v?.captain||'').split(/\s*,\s*/).filter(Boolean);
+  const lead=[...people.values()].filter(p=>p.type==='volunteer'&&p.active!==false&&p.club===rc.club&&(p.role==='Club Captain'||p.role==='Race Captain')).map(p=>p.name);
+  const names=[...new Set([...capt,...lead])],os=$('#rcOwner'),ov=os.value;
+  os.innerHTML=names.length?names.map(n=>`<option>${esc(n)}</option>`).join(''):'<option value="">No captain listed. Add one in the Clubs tab.</option>';
+  if(names.includes(ov))os.value=ov;
   $('#rcType').innerHTML=pickHtml(RTYPES,rc.type,'t');$('#rcWords').innerHTML=pickHtml(WORDS,rc.words,'w');
   $('#rcCounts').innerHTML=countsHtml();renderRaceList()}
 function renderRaceList(){const tb=$('#rcList');if(!tb)return;
@@ -580,17 +591,20 @@ function renderRaceList(){const tb=$('#rcList');if(!tb)return;
   const L=[...races.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
   tb.innerHTML=L.length?L.map(r=>{const a=appr.get(r.id),st=a?.status||'pending';
     return `<tr><td>${esc(fdate(r.date))}</td><td>${esc(r.club)}</td><td>${esc(r.type)}</td><td>${esc(r.owner)}</td><td>${r.total}</td><td>${r.boys} / ${r.girls}</td><td>${r.leaders}</td><td><span class="st ${st[0]}">${st==='approved'?'Approved':st==='rejected'?'Not approved':'Waiting'}</span></td><td>${canAdmin&&st==='pending'?`<div class="row"><button class="pri" type="button" data-ok="${esc(r.id)}">Approve</button><button type="button" data-no="${esc(r.id)}">Reject</button></div>`:canAdmin&&st==='rejected'?`<button type="button" data-undo="${esc(r.id)}">Reopen</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="9" class="mute">No race reports yet.</td></tr>'}
-$('#rcEv').addEventListener('change',e=>{rc.ev=e.target.value;fillCounts()});
+$('#rcKind').addEventListener('change',e=>{rc.kind=e.target.value;rc.date=rc.kind==='race'?lastSun():today();renderRace();fillCounts()});
+$('#rcDate').addEventListener('change',e=>{rc.date=e.target.value;fillCounts()});
+$('#rcArea').addEventListener('change',e=>{rc.area=e.target.value;rc.club='';renderRace();fillCounts()});
 $('#rcClub').addEventListener('change',e=>{rc.club=e.target.value;renderRace();fillCounts()});
 $('#rcType').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rc.type=b.dataset.t;$('#rcType').innerHTML=pickHtml(RTYPES,rc.type,'t')});
 $('#rcWords').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rc.words=b.dataset.w;$('#rcWords').innerHTML=pickHtml(WORDS,rc.words,'w')});
 $('#rcCounts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.n!=='winners')return;rc.n.winners=Math.max(0,rc.n.winners+ +b.dataset.d);$('#rcN-winners').textContent=rc.n.winners});
-$('#rcSend').addEventListener('click',async()=>{const m=$('#rcMsg');if(!db)return;const ev=events.find(e=>e.id===rc.ev),owner=$('#rcOwner').value;
-  if(!ev||!rc.club||!owner){m.textContent='Pick the race, the club and who ran it.';return}
-  await fillCounts();if(!rc.n.total){m.textContent='No kids from this club are checked in to this race yet. Scan their cards on the Scan tab first.';return}
+$('#rcSend').addEventListener('click',async()=>{const m=$('#rcMsg');if(!db)return;const owner=$('#rcOwner').value;
+  if(!rc.date||!rc.club||!owner){m.textContent='Pick the date, the club and the club captain.';return}
+  await fillCounts();const ev={id:rc.ev,date:rc.date,venue:rc.club,area:rc.area};
+  if(!rc.n.total){m.textContent='Nobody is checked in to this club’s '+(rc.kind==='race'?'race':'session')+' on that date yet. Scan their cards on the Scan tab first.';return}
   const id=rid(ev.id,rc.club);if(appr.get(id)?.status==='approved'){m.textContent='This club’s report for that race is already approved.';return}
   const b=$('#rcSend');b.disabled=true;m.textContent='Sending…';
-  try{await db.doc('races/'+id).set({id,eventId:ev.id,date:ev.date,venue:ev.venue||'',area:ev.area||CITY,club:rc.club,type:rc.type,owner,total:rc.n.total,boys:rc.n.boys,girls:rc.n.girls,leaders:rc.n.leaders,winners:rc.n.winners,words:rc.words,by:me||'',at:Date.now()});
+  try{await db.doc('races/'+id).set({id,eventId:ev.id,date:ev.date,venue:ev.venue||'',area:ev.area||CITY,kind:rc.kind,club:rc.club,type:rc.type,owner,total:rc.n.total,boys:rc.n.boys,girls:rc.n.girls,leaders:rc.n.leaders,winners:rc.n.winners,words:rc.words,by:me||'',at:Date.now()});
     m.textContent='Sent. The admin team will approve it.'}catch(er){m.textContent=errMsg(er)}finally{b.disabled=false}});
 $('#rcList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!canAdmin)return;const id=b.dataset.ok||b.dataset.no||b.dataset.undo,r=races.get(id);if(!r)return;
   b.disabled=true;const m=$('#rcWho');

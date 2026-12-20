@@ -40,7 +40,7 @@ function showLogin(msg){
     try{if(stage==='email'){const v=em.value.trim();if(!v){er.textContent='Please enter your email.';return}
         await call('requestCode',{email:v});localStorage.setItem(EM,v.toLowerCase());stage='code';row.hidden=false;back.hidden=false;em.disabled=true;go.textContent='Sign in';er.textContent='';cd.focus();
         w.querySelector('p').textContent='We sent a code to '+v+'. It can take a minute, and may land in spam.'}
-      else{const r=await call('verifyCode',{email:em.value.trim(),code:cd.value.trim()});token=r.token;localStorage.setItem(TK,token);meInfo={email:r.email,admin:r.admin};w.remove();
+      else{const r=await call('verifyCode',{email:em.value.trim(),code:cd.value.trim()});token=r.token;localStorage.setItem(TK,token);meInfo={email:r.email,admin:r.admin,clubs:r.clubs||[]};w.remove();
         if(signedIn){signedIn();signedIn=null}else location.reload()}}
     catch(x){er.textContent=x.message}finally{go.disabled=false}}}
 async function ensureMe(){
@@ -49,7 +49,7 @@ async function ensureMe(){
   await new Promise(r=>{signedIn=r;if(!document.getElementById('bbLogin'))showLogin()});
   return meInfo}
 function whoLine(){const main=document.querySelector('main');if(!main||document.getElementById('bbWho'))return;
-  const p=el(`<p id="bbWho" class="mute">Signed in as <b></b>${meInfo.admin?' (admin)':''} · <button type="button">Sign out</button></p>`);p.querySelector('b').textContent=meInfo.email;
+  const p=el(`<p id="bbWho" class="mute">Signed in as <b></b>${meInfo.admin?' (admin)':(meInfo.clubs&&meInfo.clubs.length?' · '+meInfo.clubs.map(c=>c.replace(/[<>&]/g,'')).join(', '):'')} · <button type="button">Sign out</button></p>`);p.querySelector('b').textContent=meInfo.email;
   p.querySelector('button').onclick=async()=>{try{await call('signOut',{})}catch{}localStorage.removeItem(TK);location.reload()};main.appendChild(p)}
 
 /* ---------- db: same calls the app already makes ---------- */
