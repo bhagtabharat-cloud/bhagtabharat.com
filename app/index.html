@@ -145,7 +145,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     <datalist id="clubList"></datalist>
     <div class="box" style="margin-top:14px;border-style:dashed">
       <h3 style="font-size:22px">Upload from Excel</h3>
-      <p class="mute">Fill the template (columns: <b>Role, Name, Club, Age, Parent name, Phone, Gender, Leader role</b>; Role is Kid or Leader, Gender is Girl or Boy, Leader role is Club Captain, Community Leader, Community Coach, Race Captain, Content Creator or Supporting Leader), then upload it. Everyone gets an ID and a QR code automatically. The upload adds people: it never deletes anyone already here.</p>
+      <p class="mute">Fill the template: a <b>Kids</b> tab (Name, Club, Age, Gender, Parent name, Phone) and a <b>Leaders</b> tab (Name, Club, Leader role, Phone). A single sheet with a Role column (Kid or Leader) also works. Gender is Girl or Boy, Leader role is Club Captain, Community Leader, Community Coach, Race Captain, Content Creator or Supporting Leader. Then upload it. Everyone gets an ID and a QR code automatically. The upload adds people: it never deletes anyone already here.</p>
       <div class="row"><button type="button" id="tplBtn">Download template</button>
         <label class="pri" for="xlsIn" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--saf);color:#1b1300;font-weight:600;cursor:pointer" tabindex="0" role="button" id="xlsBtn">Upload Excel or CSV</label>
         <input id="xlsIn" type="file" accept=".xlsx,.xls,.csv" class="hide"></div>
@@ -532,10 +532,18 @@ function mapRow(r){const low={};for(const [k,v] of Object.entries(r))low[k.trim(
 $('#xlsBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#xlsIn').click()}});
 $('#xlsIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const box=$('#xlsPrev');
   if(!window.XLSX){box.innerHTML='<p class="mute">The Excel reader didn’t load. Reload and try again.</p>';return}
-  try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];
-    const raw=XLSX.utils.sheet_to_json(ws,{defval:''});
-    const existing=new Set([...people.values()].map(p=>(p.name+'|'+p.club).toLowerCase()));
-    xlsRows=raw.map(mapRow).map(r=>({...r,issue:!r.name?'No name':!r.type?'Role must be Kid or Leader':!r.club?'No club':existing.has((r.name+'|'+r.club).toLowerCase())?'Already registered':''})).filter(r=>r.name||r.club);
+  try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    // Kids and Leaders can be on separate sheets (tabs named Kids / Leaders); other tabs are ignored.
+    const named=wb.SheetNames.filter(n=>/kid|leader|people|volunteer/i.test(n)),use=named.length?named:[wb.SheetNames[0]];
+    const raw=use.flatMap(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''}).map(r=>{const has=Object.keys(r).some(k=>/^\s*(role|type|kid\/volunteer|category)\s*$/i.test(k));
+      return has?r:{...r,Role:/leader|volunteer/i.test(n)?'Leader':/kid/i.test(n)?'Kid':''}}));
+    const nk=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' '),pk=s=>String(s||'').replace(/\D/g,'').slice(-10);
+    const existing=new Set([...people.values()].map(p=>nk(p.name)+'|'+nk(p.club)));
+    const existPh=new Set([...people.values()].filter(p=>pk(p.phone).length===10).map(p=>nk(p.name)+'#'+pk(p.phone)));
+    const seen=new Set();
+    xlsRows=raw.map(mapRow).map(r=>{const kp=pk(r.phone).length===10?nk(r.name)+'#'+pk(r.phone):'',kc=nk(r.name)+'|'+nk(r.club);
+      const issue=!r.name?'No name':!r.type?'Role must be Kid or Leader':!r.club?'No club':existing.has(kc)?'Already registered':kp&&existPh.has(kp)?'Already registered (same name + phone)':seen.has(kc)||(kp&&seen.has(kp))?'Duplicate in this file':'';
+      if(!issue){seen.add(kc);if(kp)seen.add(kp)}return {...r,issue}}).filter(r=>r.name||r.club);
     const good=xlsRows.filter(r=>!r.issue);
     box.innerHTML=`<p><b>${good.length}</b> ready to add${xlsRows.length-good.length?` · <span style="color:var(--warn)">${xlsRows.length-good.length} will be skipped</span>`:''} — from “${esc(f.name)}”</p>
       <div class="scroll" style="max-height:320px;overflow:auto"><table class="stack"><thead><tr><th>Role</th><th>Name</th><th>Club</th><th>Age</th><th>Parent</th><th>Phone</th><th>Check</th></tr></thead><tbody>${xlsRows.map(r=>`<tr${r.issue?' style="opacity:.6"':''}><td>${r.type==='volunteer'?esc(r.role||'Leader'):r.type?'Kid':'?'}</td><td>${esc(r.name)}</td><td>${esc(r.club)}</td><td>${esc(r.age)}</td><td>${esc(r.parent)}</td><td>${esc(r.phone)}</td><td>${r.issue?esc(r.issue):'✓'}</td></tr>`).join('')}</tbody></table></div>
@@ -546,7 +554,8 @@ $('#xlsPrev').addEventListener('click',async e=>{if(e.target.id!=='xlsGo')return
     try{const id=await addPerson({type:r.type,name:r.name,club:r.club,age:r.type==='kid'?r.age:'',parent:r.type==='kid'?r.parent:'',phone:r.phone,gender:r.type==='kid'?r.gender:'',role:r.type==='kid'?'':r.role},taken);taken.push(id);ok++}catch(er){m.textContent=errMsg(er);b.disabled=false;return}}
   xlsRows=[];$('#xlsPrev').innerHTML=`<p style="color:var(--ok);font-weight:600">✓ Added ${ok} people. Their QR cards are ready on the QR cards tab.</p>`});
 $('#tplBtn').onclick=async()=>{const h=[['Role','Name','Club','Age','Parent name','Phone','Gender','Leader role'],['Kid','Example Kid Name','Example Club','11','Example Parent','9800000000','Girl',''],['Leader','Example Leader','Example Club','','','9800000001','','Race Captain']];
-  let blob;if(window.XLSX){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(h);ws['!cols']=[{wch:11},{wch:26},{wch:22},{wch:10},{wch:22},{wch:14},{wch:9},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,'People');
+  const hk=[['Name','Club','Age','Gender','Parent name','Phone'],['Example Kid Name','Example Club','11','Girl','Example Parent','9800000000']],hl=[['Name','Club','Leader role','Phone'],['Example Leader','Example Club','Race Captain','9800000001']];
+  let blob;if(window.XLSX){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(hk),wl=XLSX.utils.aoa_to_sheet(hl);ws['!cols']=[{wch:26},{wch:22},{wch:8},{wch:9},{wch:22},{wch:14}];wl['!cols']=[{wch:26},{wch:22},{wch:20},{wch:14}];XLSX.utils.book_append_sheet(wb,ws,'Kids');XLSX.utils.book_append_sheet(wb,wl,'Leaders');
     blob=new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});await save('BB-GN-people-template.xlsx',blob,$('#status'))}
   else await save('BB-GN-people-template.csv',new Blob([h.map(r=>r.map(cq).join(',')).join('\n')],{type:'text/csv'}),$('#status'))};
 $('#csvBtn').onclick=async()=>{if(!cur)return;if(await save(`BB-${cur.id}.csv`,new Blob([csv()],{type:'text/csv'}),$('#rMsg')))$('#rMsg').textContent='Downloaded.'};
