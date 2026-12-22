@@ -49,7 +49,7 @@ async function ensureMe(){
   await new Promise(r=>{signedIn=r;if(!document.getElementById('bbLogin'))showLogin()});
   return meInfo}
 function whoLine(){const main=document.querySelector('main');if(!main||document.getElementById('bbWho'))return;
-  const p=el(`<p id="bbWho" class="mute">Signed in as <b></b>${meInfo.admin?' (admin)':(meInfo.clubs&&meInfo.clubs.length?' · '+meInfo.clubs.map(c=>c.replace(/[<>&]/g,'')).join(', '):'')} · <button type="button">Sign out</button></p>`);p.querySelector('b').textContent=meInfo.email;
+  const p=el(`<p id="bbWho" class="mute">Signed in as <b></b>${meInfo.admin?' (admin)':' (club captain'+(meInfo.clubs&&meInfo.clubs.length?': '+meInfo.clubs.map(c=>c.replace(/[<>&]/g,'')).join(', '):'')+')'} · <button type="button">Sign out</button></p>`);p.querySelector('b').textContent=meInfo.email;
   p.querySelector('button').onclick=async()=>{try{await call('signOut',{})}catch{}localStorage.removeItem(TK);location.reload()};main.appendChild(p)}
 
 /* ---------- db: same calls the app already makes ---------- */
@@ -74,7 +74,7 @@ const db={
     async delete(){await call('delete',{path});refreshSoon()}})};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 
-const user={id:async()=>(await ensureMe()).email,canEdit:async()=>(await ensureMe()).admin};
+const user={id:async()=>(await ensureMe()).email,canEdit:async()=>(await ensureMe()).admin,clubs:async()=>(await ensureMe()).clubs||[]};
 const downloads={async save({filename,data}){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
 const mcp={async callTool(server,tool,args){if(tool==='append_values')return call('appendRace',{values:args.values});return{}}};
 
