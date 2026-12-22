@@ -35,6 +35,7 @@ pre,.scroll{overflow-x:auto}
 <script src="config.js"></script>
 <script src="bb-backend.js"></script>
 <style>body.leader #nav a:not([href="#scan"]),body.leader #stats,body.leader #stats+.box{display:none!important}</style>
+<style>.apprN{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:#f07d16;color:#fff;font-size:12px;line-height:20px;text-align:center;margin-left:4px}.apprN[hidden]{display:none}</style>
 </head>
 <body>
 
@@ -51,7 +52,7 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 <header><div class="wrap">
 <h1>Bhagta Bharat <b>attendance</b></h1>
 <p>Greater Noida pilot · scan QR cards at Sunday races and sessions</p>
-<nav id="nav"><a href="#scan">Scan</a><a href="#people">Kids &amp; leaders</a><a href="#cards">QR cards</a><a href="#report">Report</a><a href="#race">Race report</a></nav>
+<nav id="nav"><a href="#scan">Scan</a><a href="#people">Kids &amp; leaders</a><a href="#cards">QR cards</a><a href="#report">Attendance report</a><a href="#race">Submit race report</a><a href="#appr">Approvals <b id="apprN" class="apprN" hidden></b></a></nav>
 </div></header>
 <div class="wrap"><div id="status">Connecting to the attendance database…</div></div>
 
@@ -85,7 +86,6 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
     <div class="ev">
       <label>Event<select id="evSel"><option value="">No event yet — create one</option></select></label>
       <button id="evToggle" type="button">New event</button>
-      <span id="evAppr" hidden><button type="button" id="evOk" class="ind">Approve event</button> <button type="button" id="evNo">Reject</button></span>
     </div>
     <form id="evNew" class="hide">
       <label>Date<input id="evDate" type="date" required></label>
@@ -212,7 +212,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .st.p{background:var(--warnb);color:var(--warn)}.st.a{background:var(--okb);color:var(--ok)}.st.r{background:var(--errb);color:var(--err)}
 </style>
   <div class="box">
-    <h2 style="font-size:26px">Report a Sunday race</h2>
+    <h2 style="font-size:26px">Submit race report</h2>
     <p class="mute">Pick everything from the lists. Kids, boys, girls and leaders come straight from the QR check-ins at that club’s race. Only the winners count is set by hand. Your report goes to the admin team for approval, then into the race report sheet and the website.</p>
     <div class="grid" style="margin-top:12px">
       <label>Race or session<select id="rcKind"><option value="race">Sunday race</option><option value="session">Session</option></select></label>
@@ -235,10 +235,21 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Club</th><th>Type</th><th>Club captain</th><th>Kids</th><th>Boys / girls</th><th>Leaders</th><th>Status</th><th></th></tr></thead><tbody id="rcList"></tbody></table></div>
   </div>
 </section>
+<section id="v-appr" class="hide">
+  <div class="box">
+    <h2 style="font-size:26px">Approvals</h2>
+    <p class="mute">Everything here is waiting for an admin. Approved events count in the dashboard; approved race reports go to the race report sheet and the website.</p>
+    <p class="mute" id="aMsg" role="status"></p>
+    <h3 style="font-size:22px;margin:16px 0 6px">Events added by club captains</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Club</th><th>Added by</th><th></th></tr></thead><tbody id="aEv"></tbody></table></div>
+    <h3 style="font-size:22px;margin:22px 0 6px">Race reports</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Club</th><th>Type</th><th>Club captain</th><th>Kids</th><th>Boys / girls</th><th></th></tr></thead><tbody id="aRace"></tbody></table></div>
+  </div>
+</section>
 <section id="v-report" class="hide">
   <div class="box">
     <label style="max-width:520px;margin-bottom:10px">Race or session<select id="rEv"></select></label>
-    <h2 style="font-size:26px" id="rTitle">Report</h2>
+    <h2 style="font-size:26px" id="rTitle">Attendance report</h2>
     <p class="mute" id="rSub">Pick a race or session above.</p>
     <div class="row"><button class="ind" type="button" id="csvBtn">Download CSV</button><button type="button" id="copyBtn">Copy as CSV</button><span class="mute" id="rMsg"></span></div>
   </div>
@@ -281,11 +292,11 @@ const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const errMsg=e=>e?.code==='forbidden'?'Only admins can do that.':e?.code&&e?.message&&e.code!=='error'?e.message:e?.code==='invalid_argument'?'You don’t have permission to save here.':e?.code==='quota_exceeded'?'The database is full.':'Couldn’t save — check your connection and try again.';
 
 /* ---------- routing ---------- */
-const views=['scan','people','cards','report','race'];
+const views=['scan','people','cards','report','race','appr'];
 function route(){const v=document.body.classList.contains('leader')?'scan':views.includes(location.hash.slice(1))?location.hash.slice(1):'scan';
   views.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
-  if(v==='cards')setTimeout(renderCards);if(v==='report')setTimeout(renderReport);if(v==='race')setTimeout(()=>{renderRace();fillCounts()});}
+  if(v==='cards')setTimeout(renderCards);if(v==='report')setTimeout(renderReport);if(v==='race')setTimeout(()=>{renderRace();fillCounts()});if(v==='appr')setTimeout(renderAppr);}
 addEventListener('hashchange',route);route();
 
 /* ---------- flash ---------- */
@@ -395,16 +406,25 @@ $('#evNew').addEventListener('submit',async e=>{e.preventDefault();const em=$('#
 $('#rEv').addEventListener('change',e=>{if(!e.target.value)return;store('bbEv',e.target.value);$('#evSel').value=e.target.value;pick(e.target.value);setTimeout(renderReport,50)});
 $('#evSel').addEventListener('change',e=>{store('bbEv',e.target.value||null);const ev=events.find(x=>x.id===e.target.value);if(ev)store('bbVenue',ev.venue);pick(e.target.value)});
 
-function renderEvents(){const sel=$('#evSel'),v=cur?.id||load('bbEv')||'';
+function renderEvents(){setTimeout(renderAppr);const sel=$('#evSel'),v=cur?.id||load('bbEv')||'';
   sel.innerHTML=events.length?events.map(e=>`<option value="${esc(e.id)}">${esc(evLabel(e))}</option>`).join(''):'<option value="">No event yet — create one</option>';
   const lv=load('bbVenue'),has=events.find(e=>e.id===v),todays=events.find(e=>e.date===today()&&e.venue===lv)||events.find(e=>e.date===today());
   const want=(has&&has.date===today())?v:todays?todays.id:has?v:(events[0]?.id||'');
   if(want){sel.value=want;if(cur?.id!==want)pick(want)}else if(!events.length&&canAdmin){$('#evNew').classList.remove('hide')}}
-function apprUI(){const b=$('#evAppr');if(b)b.hidden=!(canAdmin&&cur&&cur.status==='pending')}
-async function setEvStatus(st){if(!cur)return;try{await db.doc('events/'+cur.id).update({status:st});cur.status=st;apprUI();renderEvents();flash('ok',st==='approved'?'Event approved. Its check-ins now count in the dashboard.':'Event rejected. Its check-ins won’t count in the dashboard.')}catch(e){flash('err',errMsg(e))}}
-$('#evOk').onclick=()=>setEvStatus('approved');$('#evNo').onclick=()=>setEvStatus('rejected');
+function renderAppr(){const ae=$('#aEv'),ar=$('#aRace'),n=$('#apprN');if(!ae||!canAdmin){if(n)n.hidden=true;return}
+  const E=events.filter(e=>e.status==='pending').sort((a,b)=>b.date.localeCompare(a.date));
+  const Rr=[...races.values()].filter(r=>!appr.get(r.id)).sort((a,b)=>b.date.localeCompare(a.date));
+  n.textContent=E.length+Rr.length;n.hidden=!(E.length+Rr.length);
+  ae.innerHTML=E.length?E.map(e=>`<tr><td>${esc(fdate(e.date))}</td><td>${e.type==='race'?'Sunday race':'Session'}</td><td>${esc(e.venue)}${e.area?', '+esc(e.area):''}</td><td>${esc(e.createdBy||'')}</td><td><div class="row"><button class="pri" type="button" data-eok="${esc(e.id)}">Approve</button><button type="button" data-eno="${esc(e.id)}">Reject</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="mute">No events waiting.</td></tr>';
+  ar.innerHTML=Rr.length?Rr.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(r.club)}</td><td>${esc(r.type)}</td><td>${esc(r.owner)}</td><td>${r.total}</td><td>${r.boys} / ${r.girls}</td><td><div class="row"><button class="pri" type="button" data-rok="${esc(r.id)}">Approve</button><button type="button" data-rno="${esc(r.id)}">Reject</button></div></td></tr>`).join(''):'<tr><td colspan="7" class="mute">No race reports waiting.</td></tr>'}
+$('#aEv').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!canAdmin)return;const id=b.dataset.eok||b.dataset.eno,st=b.dataset.eok?'approved':'rejected',m=$('#aMsg');
+  b.disabled=true;try{await db.doc('events/'+id).update({status:st});const ev=events.find(x=>x.id===id);if(ev)ev.status=st;renderAppr();renderEvents();m.textContent=st==='approved'?'Event approved. Its check-ins now count in the dashboard.':'Event rejected. Its check-ins won’t count in the dashboard.'}catch(er){b.disabled=false;m.textContent=errMsg(er)}});
+$('#aRace').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!canAdmin)return;const id=b.dataset.rok||b.dataset.rno;
+  const t=[...$('#rcList').querySelectorAll(b.dataset.rok?'[data-ok]':'[data-no]')].find(x=>x.dataset.ok===id||x.dataset.no===id);if(!t)return;b.disabled=true;$('#aMsg').textContent=b.dataset.rok?'Adding the race to the race report sheet…':'Rejected.';t.click();
+  if(b.dataset.rok){const w=setInterval(()=>{const msg=$('#rcWho').textContent;if(/Approved and added|Couldn|Allow|Reconnect/i.test(msg)){$('#aMsg').textContent=msg;clearInterval(w)}},300);setTimeout(()=>clearInterval(w),15000)}});
+
 function pick(id){const e=events.find(x=>x.id===id);if(!e){cur=null;return}
-  if(cur?.id===id){cur=e;apprUI();return}cur=e;apprUI();unsubAtt?.();att=new Map();renderAll();
+  if(cur?.id===id){cur=e;return}cur=e;unsubAtt?.();att=new Map();renderAll();
   unsubAtt=db.collection(`events/${id}/attendance`).onSnapshot(s=>{att=new Map(s.docs.map(d=>[d.id,d.data()]));renderAll();queueSync()},er=>status('Lost connection to attendance — reload the page.'))}
 
 /* ---------- present list + stats ---------- */
@@ -509,7 +529,7 @@ $('#pdfBtn').onclick=async()=>{const list=cardPeople(),m=$('#cMsg');if(!list.len
 /* ---------- report ---------- */
 function rows(){return [...att.values()].sort((a,b)=>(a.club||'').localeCompare(b.club||'')||a.name.localeCompare(b.name))}
 function renderReport(){const re=$('#rEv'),rl=events.filter(e=>!e.planned||e.id===cur?.id);re.innerHTML=rl.length?rl.map(e=>`<option value="${esc(e.id)}">${esc(evLabel(e))}</option>`).join(''):'<option value="">No races or sessions yet</option>';if(cur)re.value=cur.id;
-  if(!cur){$('#rTitle').textContent='Report';$('#rSub').textContent='Pick an event on the Scan tab.';$('#rStats').innerHTML='';$('#rClubs').innerHTML='';$('#rList').innerHTML='';return}
+  if(!cur){$('#rTitle').textContent='Attendance report';$('#rSub').textContent='Pick an event on the Scan tab.';$('#rStats').innerHTML='';$('#rClubs').innerHTML='';$('#rList').innerHTML='';return}
   $('#rTitle').textContent=evLabel(cur);$('#rSub').textContent=`${att.size} marked · updates live`;
   $('#rStats').innerHTML=statHtml(counts());
   const by={},regBy={};for(const p of people.values())if(p.type==='kid'&&p.active!==false)regBy[p.club||'—']=(regBy[p.club||'—']||0)+1;
@@ -607,7 +627,7 @@ function renderRace(){if($('#v-race').classList.contains('hide'))return;
   if(names.includes(ov))os.value=ov;
   $('#rcType').innerHTML=pickHtml(RTYPES,rc.type,'t');$('#rcWords').innerHTML=pickHtml(WORDS,rc.words,'w');
   $('#rcCounts').innerHTML=countsHtml();renderRaceList()}
-function renderRaceList(){const tb=$('#rcList');if(!tb)return;
+function renderRaceList(){renderAppr();const tb=$('#rcList');if(!tb)return;
   $('#rcWho').textContent=canAdmin?'You can approve reports. Approving adds the race to the race report sheet, and the website picks it up from there.':'Reports are approved by the admin team or project manager.';
   const L=[...races.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
   tb.innerHTML=L.length?L.map(r=>{const a=appr.get(r.id),st=a?.status||'pending';
