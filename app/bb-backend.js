@@ -25,7 +25,9 @@ function showLogin(msg){
   let w=document.getElementById('bbLogin');if(w)w.remove();
   if(!document.getElementById('bbCss')){const s=document.createElement('style');s.id='bbCss';s.textContent=css;document.head.appendChild(s)}
   w=el(`<div id="bbLogin" role="dialog" aria-modal="true" aria-labelledby="bbLt"><form class="box" novalidate>
-    <h2 id="bbLt">Sign in to QR attendance</h2>
+    <img src="logo.png" alt="Bhagta Bharat" style="display:block;height:64px;margin:0 auto 10px">
+    <h2 id="bbLt" style="text-align:center">Team Hub</h2>
+    <p style="text-align:center;margin-top:0"><b>For Bhagta Bharat admins and club captains only.</b></p>
     <p>Enter your email. We’ll send you a 6-digit code. No password or app account needed.</p>
     <label>Email<input id="bbEm" type="email" autocomplete="email" inputmode="email" required></label>
     <div id="bbCodeRow" hidden><label>Code from the email<input id="bbCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label></div>

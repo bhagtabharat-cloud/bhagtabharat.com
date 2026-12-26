@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BB QR attendance – Greater Noida</title>
+<title>Bhagta Bharat · Team Hub</title>
 <meta name="claude:search" content="A QR code attendance tool for a kids' running programme. Leaders scan each child's or leader's QR card at a Sunday race or session to check them in, manage the list of kids and leaders, print QR ID cards and see reports. Race captains report a Sunday race by picking from lists, with numbers filled from check-ins, and admins approve each report.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -34,14 +34,14 @@ pre,.scroll{overflow-x:auto}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="config.js"></script>
 <script src="bb-backend.js"></script>
-<style>body.leader #nav a:not([href="#scan"]):not([href="#race"]),body.leader .rcAdm,body:not(.leader) #rcEvL,body.leader #stats,body.leader #stats+.box{display:none!important}</style>
+<style>body:not(.leader) #nav a[href="#plan"],body.leader #evToggle,body.leader #nav a:not([href="#scan"]):not([href="#race"]):not([href="#plan"]),body.leader .rcAdm,body:not(.leader) #rcEvL,body.leader #stats,body.leader #stats+.box{display:none!important}</style>
 <style>.apprN{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:#f07d16;color:#fff;font-size:12px;line-height:20px;text-align:center;margin-left:4px}.apprN[hidden]{display:none}</style>
 </head>
 <body>
 
 <style>
 header{background:var(--ind);color:#fff;padding:18px 0 0}
-header h1{font-size:clamp(30px,6vw,46px);letter-spacing:.2px}
+header h1{font-size:clamp(26px,5.5vw,42px);letter-spacing:.2px}.hdr{display:flex;justify-content:space-between;align-items:center;gap:14px}.logoB{flex:0 0 auto;background:#fff;border-radius:14px;padding:6px 10px;display:block;line-height:0}.logoB img{height:clamp(40px,8vw,62px);width:auto}
 header h1 b{color:var(--saf)}
 header p{margin:4px 0 12px;color:#c9cff0;font-size:15px}
 nav{display:flex;gap:4px;overflow-x:auto}
@@ -50,9 +50,9 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 #status{font-size:14px;padding:8px 0;color:var(--mute)}
 </style>
 <header><div class="wrap">
-<h1>Bhagta Bharat <b>attendance</b></h1>
-<p>Greater Noida pilot · scan QR cards at Sunday races and sessions</p>
-<nav id="nav"><a href="#scan">Scan</a><a href="#people">Kids &amp; leaders</a><a href="#cards">QR cards</a><a href="#report">Attendance report</a><a href="#race">Submit race report</a><a href="#appr">Approvals <b id="apprN" class="apprN" hidden></b></a></nav>
+<div class="hdr"><div><h1>Bhagta Bharat <b>Team Hub</b></h1>
+<p>For admins and club captains only · QR attendance, races and sessions</p></div><a class="logoB" href="../" title="Bhagta Bharat website"><img src="logo.png" alt="Bhagta Bharat"></a></div>
+<nav id="nav"><a href="#plan">Plan activity</a><a href="#scan">Scan</a><a href="#people">Kids &amp; leaders</a><a href="#cards">QR cards</a><a href="#report">Attendance report</a><a href="#race">Submit race report</a><a href="#appr">Approvals <b id="apprN" class="apprN" hidden></b></a></nav>
 </div></header>
 <div class="wrap"><div id="status">Connecting to the attendance database…</div></div>
 
@@ -79,6 +79,11 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 #popTitle{font:700 30px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em}
 #popName{font:700 22px/1.2 Barlow,sans-serif;margin-top:4px}#popSub{font-size:15px;opacity:.92;margin-top:2px}
 @keyframes popIn{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.evFull{grid-column:1/-1}
+#evCats{border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 16px;margin:0}
+#evCats legend{font-size:14px;color:var(--mute);padding:0 4px}
+#evCats label{display:flex;align-items:center;gap:6px;font-weight:600}
+#evCats input{width:22px;height:22px}
 .big small{font:500 14px Barlow,sans-serif}
 #flash{border-radius:14px;padding:16px;font-size:20px;font-weight:600;min-height:64px;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line)}
 #flash.ok{background:var(--okb);color:var(--ok);border-color:transparent}
@@ -105,11 +110,17 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
     <form id="evNew" class="hide">
       <label>Date<input id="evDate" type="date" required></label>
       <label>Reporting time<input id="evTime" type="time"></label>
-      <label>Type<select id="evType"><option value="race">Sunday race</option><option value="session">Session</option></select></label>
+      <label>Activity<select id="evType"><option value="race">Sunday race</option><option value="session">Session</option></select></label>
       <label>Area<select id="evArea"></select></label>
-      <label>Venue<select id="evVenueSel"></select></label>
-      <label id="evNameL" class="hide">New venue name<input id="evVenue" placeholder="e.g. Sunder Colony ground"></label>
-      <input id="evAddr" type="hidden"><input id="evGps" type="hidden"><p id="evGpsOut" hidden></p>
+      <label>Club<select id="evVenueSel"></select></label>
+      <label id="evNameL" class="hide">New club name<input id="evVenue" placeholder="e.g. Sunder Colony, Kasna"></label>
+      <fieldset id="evCats" class="evFull"><legend>Race categories (tick all that will run)</legend>
+        <label><input type="checkbox" value="Under 8">Under 8</label><label><input type="checkbox" value="Under 10">Under 10</label><label><input type="checkbox" value="Under 12">Under 12</label>
+        <label><input type="checkbox" value="Under 14">Under 14</label><label><input type="checkbox" value="Under 16">Under 16</label><label><input type="checkbox" value="Open">Open</label></fieldset>
+      <label id="evTopicL" class="hide">What will the session be?<select id="evTopic"><option>Running practice</option><option>Fitness and games</option><option>Health and hygiene talk</option><option>Life skills talk</option><option>Sports day practice</option><option value="__other">Other (type it)</option></select></label>
+      <label id="evTopicOL" class="hide">Session about<input id="evTopicO" maxlength="80" placeholder="e.g. Yoga with a coach"></label>
+      <label class="evFull">Place / address (optional)<input id="evAddr" maxlength="200" placeholder="e.g. Govt school ground, near the water tank"></label>
+      <div class="evFull"><label>GPS location<span class="row" style="gap:8px;flex-wrap:nowrap"><input id="evGps" style="min-width:0;flex:1" placeholder="Paste a Google Maps link or 28.47, 77.53"><button type="button" id="evHere" style="white-space:nowrap">Use my location</button></span></label><p id="evGpsOut" class="mute" style="margin:4px 0 0;font-size:13px"></p></div>
       <button class="ind" type="submit">Create event</button>
       <p id="evErr" role="alert" style="margin:0;grid-column:1/-1;color:var(--err);font-weight:600"></p>
     </form>
@@ -219,6 +230,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <div class="cards" id="cardGrid"></div>
 </section>
 
+<section id="v-plan" class="hide"><div class="box"><h2 style="font-size:26px">Plan activity</h2><p class="mute">Add your club’s next Sunday race or session, from today up to 60 days ahead. An admin approves it. On race day it’s picked on the Scan tab automatically.</p><div id="planHere"></div></div></section>
 <section id="v-race" class="hide">
 <style>
 .pick{display:flex;flex-wrap:wrap;gap:8px}
@@ -313,8 +325,8 @@ const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const errMsg=e=>e?.code==='forbidden'?'Only admins can do that.':e?.code&&e?.message&&e.code!=='error'?e.message:e?.code==='invalid_argument'?'You don’t have permission to save here.':e?.code==='quota_exceeded'?'The database is full.':'Couldn’t save — check your connection and try again.';
 
 /* ---------- routing ---------- */
-const views=['scan','people','cards','report','race','appr'];
-function route(){const v=document.body.classList.contains('leader')?(location.hash==='#race'?'race':'scan'):views.includes(location.hash.slice(1))?location.hash.slice(1):'scan';
+const views=['scan','people','cards','report','race','appr','plan'];
+function route(){const h=location.hash.slice(1),v=document.body.classList.contains('leader')?(['race','plan'].includes(h)?h:h==='scan'||events.some(e=>scanable(e)&&e.date===today())?'scan':'plan'):views.includes(location.hash.slice(1))?location.hash.slice(1):'scan';
   views.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
   if(v==='cards')setTimeout(renderCards);if(v==='report')setTimeout(renderReport);if(v==='race')setTimeout(()=>{renderRace();fillCounts()});if(v==='appr')setTimeout(renderAppr);}
@@ -450,10 +462,21 @@ function showVenue(){const a=$('#evArea').value,n=$('#evVenueSel').value,isNew=n
   $('#evNameL').classList.toggle('hide',!isNew);
   $('#evAddr').value=v?.address||'';$('#evGps').value=v?.lat!=null?`${v.lat}, ${v.lng}`:'';gpsNote()}
 function gpsNote(){const g=gps($('#evGps').value),o=$('#evGpsOut');
-  o.innerHTML=g?`Location saved with the venue: <a href="${mapUrl(g)}" target="_blank" rel="noopener">${g.lat.toFixed(5)}, ${g.lng.toFixed(5)} · open in Google Maps</a>`:$('#evGps').value.trim()?'That doesn’t look like a location. In Google Maps, long-press the spot, then copy the numbers or the share link.':'Tip: in Google Maps, long-press the venue and copy the numbers that appear, or share the place and paste the link.'}
+  o.innerHTML=g?`Location: <a href="${mapUrl(g)}" target="_blank" rel="noopener">${g.lat.toFixed(5)}, ${g.lng.toFixed(5)} · open in Google Maps</a>`:$('#evGps').value.trim()?'That doesn’t look like a location. In Google Maps, long-press the spot, then copy the numbers or the share link.':'Tip: in Google Maps, long-press the venue and copy the numbers that appear, or share the place and paste the link.'}
 $('#evArea').addEventListener('change',()=>{store('bbArea',$('#evArea').value);fillVenues()});
 $('#evVenueSel').addEventListener('change',showVenue);
 $('#evGps').addEventListener('input',gpsNote);
+/* activity form: race categories for Sunday races, a topic for sessions, GPS from the phone */
+const CATS=['Under 8','Under 10','Under 12','Under 14','Under 16','Open'];
+function evKind(){const race=$('#evType').value==='race';$('#evCats').classList.toggle('hide',!race);$('#evTopicL').classList.toggle('hide',race);$('#evTopicOL').classList.toggle('hide',race||$('#evTopic').value!=='__other')}
+$('#evType').addEventListener('change',evKind);$('#evTopic').addEventListener('change',evKind);
+const evCatsVal=()=>[...$('#evCats').querySelectorAll('input:checked')].map(i=>i.value);
+const evTopicVal=()=>$('#evType').value==='race'?'':($('#evTopic').value==='__other'?$('#evTopicO').value.trim():$('#evTopic').value);
+$('#evHere').addEventListener('click',()=>{const o=$('#evGpsOut');if(!navigator.geolocation){o.textContent='This phone can’t share its location here. Paste a Google Maps link instead.';return}
+  o.textContent='Finding your location…';navigator.geolocation.getCurrentPosition(p=>{$('#evGps').value=`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`;gpsNote()},
+    e=>{o.textContent=e.code===1?'Location blocked. Allow location for this site, or paste a Google Maps link.':'Couldn’t get your location. Paste a Google Maps link instead.'},{enableHighAccuracy:true,timeout:15000})});
+setTimeout(evKind);
+
 fillAreas();
 $('#evNew').addEventListener('submit',async e=>{e.preventDefault();const em=$('#evErr');em.textContent='';
   if(!db){em.textContent='This page isn’t connected to the attendance database, so the event can’t be saved. Reload the page, sign in, then try again.';flash('err','Not connected — see the message under the form.');return}
@@ -465,11 +488,13 @@ $('#evNew').addEventListener('submit',async e=>{e.preventDefault();const em=$('#
   try{const old=venues.get(vid(area,venue));
     if(canAdmin&&(!old||old.address!==address||(g&&(old.lat!==g.lat||old.lng!==g.lng))))await db.doc('venues/'+vid(area,venue)).set({area,name:venue,address,lat:g?g.lat:(old?.lat??null),lng:g?g.lng:(old?.lng??null),updatedAt:Date.now(),updatedBy:me||''});
     const ref=db.doc('events/'+id),s=await ref.get();
-    const time=$('#evTime').value;
-    if(!s.exists)await ref.set({date,type,venue,area,city:area,address,lat:g?.lat??null,lng:g?.lng??null,time,createdAt:Date.now(),createdBy:me});
+    const time=$('#evTime').value,categories=type==='race'?evCatsVal():[],topic=evTopicVal();
+    if(type==='race'&&!canAdmin&&!categories.length){em.textContent='Tick at least one race category.';return}
+    if(type==='session'&&!topic){em.textContent='Say what the session will be.';return}
+    if(!s.exists)await ref.set({date,type,venue,area,city:area,address,lat:g?.lat??null,lng:g?.lng??null,time,categories,topic,createdAt:Date.now(),createdBy:me});
     else if(time&&s.data()?.time!==time)await ref.update({time});
-    if(date>today()){$('#evNew').classList.add('hide');$('#evTime').value='';$('#evDate').value=today();flash('ok',`Race planned: ${fdate(date)}${time?' · report at '+hhmm(time):''} · ${venue}.${canAdmin?'':' An admin will approve it.'} On race day it’s picked for scanning automatically.`);pop('ok','Race planned',venue,`${fdate(date)}${time?' · report at '+hhmm(time):''}`);renderEvents();return}
-    store('bbEv',id);store('bbVenue',venue);pick(id);$('#evNew').classList.add('hide');$('#evVenue').value='';if(sel===NEWV)setTimeout(()=>{$('#evVenueSel').value=venue;showVenue()},300);flash('ok',canAdmin?'Event ready — start scanning.':'Event ready — start scanning. An admin will approve it later.');renderEvents()}
+    if(date>today()){if(canAdmin)$('#evNew').classList.add('hide');$('#evTime').value='';$('#evDate').value=today();flash('ok',`Race planned: ${fdate(date)}${time?' · report at '+hhmm(time):''} · ${venue}.${canAdmin?'':' An admin will approve it.'} On race day it’s picked for scanning automatically.`);pop('ok',type==='race'?'Race planned':'Session planned',venue,`${fdate(date)}${time?' · report at '+hhmm(time):''}`);renderEvents();return}
+    store('bbEv',id);store('bbVenue',venue);pick(id);if(!canAdmin){$('#evNew').classList.remove('hide');setTimeout(()=>{location.hash='#scan'},0)}$('#evNew').classList.add('hide');$('#evVenue').value='';if(sel===NEWV)setTimeout(()=>{$('#evVenueSel').value=venue;showVenue()},300);flash('ok',canAdmin?'Event ready — start scanning.':'Event ready — start scanning. An admin will approve it later.');renderEvents()}
   catch(err){flash('err',errMsg(err));em.textContent=errMsg(err)+(err?.message?' ('+err.message+')':'')}});
 $('#rEv').addEventListener('change',e=>{if(!e.target.value)return;store('bbEv',e.target.value);$('#evSel').value=e.target.value;pick(e.target.value);setTimeout(renderReport,50)});
 $('#evSel').addEventListener('change',e=>{store('bbEv',e.target.value||null);const ev=events.find(x=>x.id===e.target.value);if(ev)store('bbVenue',ev.venue);pick(e.target.value)});
@@ -481,12 +506,12 @@ const scanable=e=>e&&e.date<=today()&&e.status!=='cancelled'&&e.status!=='reject
 function renderUp(){const box=$('#upBox');if(!box)return;
   const U=events.filter(e=>e.date>=today()&&e.status!=='rejected'&&e.status!=='cancelled').sort((a,b)=>a.date.localeCompare(b.date));
   box.hidden=!U.length;if(!U.length){box.innerHTML='';return}
-  box.innerHTML=`<h3 style="margin:14px 0 6px;font-size:18px">Planned races</h3><div class="hits">`+U.map(e=>`<div class="hit upRow"><span><b>${esc(fdate(e.date))}${e.date===today()?' · today':''}</b> · ${e.type==='race'?'Sunday race':'Session'}<br><span class="mute">${esc(e.venue)}${e.status==='pending'?' · waiting for admin approval':' · approved'}</span></span>
-    <span class="row" style="gap:6px;align-items:center"><label class="mute" style="font-size:13px">Reporting<input type="time" value="${esc(e.time||'')}" data-time="${esc(e.id)}" style="width:auto"></label><button type="button" data-tsave="${esc(e.id)}">Save time</button><button type="button" data-cancel="${esc(e.id)}">Cancel race</button></span></div>`).join('')+'</div>'}
+  box.innerHTML=`<h3 style="margin:14px 0 6px;font-size:18px">Planned activities</h3><div class="hits">`+U.map(e=>`<div class="hit upRow"><span><b>${esc(fdate(e.date))}${e.date===today()?' · today':''}</b> · ${e.type==='race'?'Sunday race':'Session'}<br><span class="mute">${esc(e.venue)}${e.categories?.length?' · '+esc(e.categories.join(', ')):''}${e.topic?' · '+esc(e.topic):''}${e.lat!=null?` · <a href="${mapUrl({lat:e.lat,lng:e.lng})}" target="_blank" rel="noopener">map</a>`:''}${e.status==='pending'?' · waiting for admin approval':' · approved'}</span></span>
+    <span class="row" style="gap:6px;align-items:center"><label class="mute" style="font-size:13px">Reporting<input type="time" value="${esc(e.time||'')}" data-time="${esc(e.id)}" style="width:auto"></label><button type="button" data-tsave="${esc(e.id)}">Save time</button><button type="button" data-cancel="${esc(e.id)}">Cancel</button></span></div>`).join('')+'</div>'}
 $('#upBox').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
   const id=b.dataset.tsave||b.dataset.cancel,e=events.find(x=>x.id===id);if(!e)return;b.disabled=true;
   try{if(b.dataset.tsave){const t=$(`[data-time="${CSS.escape(id)}"]`).value;await db.doc('events/'+id).update({time:t});e.time=t;flash('ok',`Reporting time saved: ${hhmm(t)||'none'} · ${evLabel(e)}`)}
-    else{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to cancel';b.disabled=false;setTimeout(()=>{b.dataset.sure='';b.textContent='Cancel race'},4000);return}
+    else{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to cancel';b.disabled=false;setTimeout(()=>{b.dataset.sure='';b.textContent='Cancel'},4000);return}
       await db.doc('events/'+id).update({status:'cancelled'});e.status='cancelled';flash('warn',`Race cancelled: ${fdate(e.date)} · ${e.venue}`);renderEvents()}}
   catch(er){flash('err',errMsg(er))}finally{b.disabled=false}});
 function renderEvents(){setTimeout(renderAppr);const sel=$('#evSel'),v=cur?.id||load('bbEv')||'';
@@ -528,9 +553,11 @@ $('#present').addEventListener('click',async e=>{const b=e.target.closest('[data
   try{await db.doc(`events/${cur.id}/attendance/${id}`).delete();flash('ok',`Removed ${a.name} from this event.`)}catch(er){flash('err',errMsg(er))}});
 
 /* ---------- people ---------- */
-function clubs(){return [...new Set([...people.values()].map(p=>p.club).filter(Boolean))].sort()}
+const activeClubs=()=>[...venues.values()].filter(v=>v.active!==false&&v.name);
+const clubOf=n=>activeClubs().find(v=>v.name.toLowerCase()===String(n||'').trim().toLowerCase());
+function clubs(){return [...new Set([...activeClubs().map(v=>v.name),...[...people.values()].map(p=>p.club)].filter(Boolean))].sort()}
 function renderPeople(){
-  $('#clubList').innerHTML=clubs().map(c=>`<option value="${esc(c)}">`).join('');
+  $('#clubList').innerHTML=activeClubs().sort((a,b)=>a.area.localeCompare(b.area)||a.name.localeCompare(b.name)).map(v=>`<option value="${esc(v.name)}">${esc(v.area)}</option>`).join('');
   const cs=$('#cClub'),cv=cs.value;cs.innerHTML='<option value="">All clubs</option>'+clubs().map(c=>`<option>${esc(c)}</option>`).join('');cs.value=cv;
   const q=$('#pSearch').value.trim().toLowerCase(),t=$('#pFType').value;
   const list=[...people.values()].filter(p=>(!t||p.type===t)&&(!q||[p.name,p.club,p.id].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.id.localeCompare(b.id));
@@ -541,18 +568,21 @@ function renderPeople(){
 function syncKidFields(){const k=$('#pType').value==='kid';document.querySelectorAll('.kidOnly').forEach(el=>el.classList.toggle('hide',!k));document.querySelectorAll('.leadOnly').forEach(el=>el.classList.toggle('hide',k))}
 $('#pType').addEventListener('change',syncKidFields);syncKidFields();
 
-function nextId(type,taken){const pre=`${PFX}-${type==='kid'?'K':'V'}-`;let max=0;
+/* ID prefix: Greater Noida keeps GN; other areas use the area part of their club code (HSR-AN -> HSR-K-001). Person, 26 Dec. */
+const idPre=c=>!c||/greater\s*noida/i.test(c.area)?PFX:(String(c.code||'').split('-')[0].replace(/[^A-Z0-9]/gi,'').toUpperCase()||String(c.area||'').replace(/[^a-z]/gi,'').slice(0,3).toUpperCase()||PFX);
+function nextId(type,taken,c){const pre=`${idPre(c)}-${type==='kid'?'K':'V'}-`;let max=0;
   for(const id of [...people.keys(),...taken])if(id.startsWith(pre))max=Math.max(max,parseInt(id.slice(pre.length))||0);
   return pre+String(max+1).padStart(3,'0')}
-async function addPerson(p,taken=[]){let id=nextId(p.type,taken);
-  for(let i=0;i<20;i++){const s=await db.doc('people/'+id).get();if(!s.exists)break;taken.push(id);id=nextId(p.type,taken)}
-  await db.doc('people/'+id).set({...p,id,city:CITY,active:true,createdAt:Date.now()});return id}
+async function addPerson(p,taken=[]){const cv=clubOf(p.club);if(venues.size&&!cv)throw new Error(`“${p.club}” isn’t in the Clubs tab. Pick a club from the list, or add the club to the Clubs tab first.`);if(cv)p.club=cv.name;let id=nextId(p.type,taken,cv);
+  for(let i=0;i<20;i++){const s=await db.doc('people/'+id).get();if(!s.exists)break;taken.push(id);id=nextId(p.type,taken,cv)}
+  await db.doc('people/'+id).set({...p,id,city:cv?.area||CITY,active:true,createdAt:Date.now()});return id}
 function clearForm(){editId=null;$('#pForm').reset();$('#pTitle').textContent='Add a kid or leader';$('#pSave').textContent='Add';$('#pCancel').classList.add('hide');$('#pType').disabled=false;syncKidFields()}
 $('#pCancel').onclick=clearForm;
 $('#pForm').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;
   const p={type:$('#pType').value,name:$('#pName').value.trim(),club:$('#pClub').value.trim(),age:$('#pAge').value.trim(),parent:$('#pParent').value.trim(),phone:$('#pPhone').value.trim(),gender:$('#pGender').value,role:$('#pType').value==='kid'?'':$('#pRole').value,parentAgreed:$('#pType').value==='kid'?$('#pAgree').checked:''};
   if(p.type!=='kid'){p.age='';p.parent='';p.gender=''}
   if(p.type==='kid'&&!p.parentAgreed)return status('Tick “Parent agreed” before adding a kid.');
+  {const cv=clubOf(p.club);if(venues.size&&!cv)return status(`“${p.club}” isn’t in the Clubs tab. Pick a club from the list.`);if(cv){p.club=cv.name;p.city=cv.area}}
   try{if(editId){await db.doc('people/'+editId).update(p);flash('ok',`Saved ${p.name}.`);status(`Saved ${p.name}.`)}
     else{const id=await addPerson(p);status(`Added ${p.name} as ${id}.`)}
     clearForm()}catch(er){status(errMsg(er))}});
@@ -596,7 +626,7 @@ $('#pdfBtn').onclick=async()=>{const list=cardPeople(),m=$('#cMsg');if(!list.len
     doc.setDrawColor(190);doc.setLineWidth(.2);doc.roundedRect(x,y,CW,CH,3,3,'S');
     doc.setFillColor(...(kid?[255,159,28]:[27,42,107]));doc.rect(x,y,CW,9,'F');
     doc.setTextColor(...(kid?[27,19,0]:[255,255,255]));doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('BHAGTA BHARAT',x+4,y+6);
-    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(CITY,x+CW-4,y+6,{align:'right'});
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(p.city||CITY,x+CW-4,y+6,{align:'right'});
     const qs=36,qx=x+CW-qs-3,qy=y+12,q=qrM(code(p.id)),n=q.getModuleCount(),ms=qs/(n+2);
     doc.setFillColor(0,0,0);for(let r=0;r<n;r++){let c=0;while(c<n){if(q.isDark(r,c)){let e=c;while(e<n&&q.isDark(r,e))e++;doc.rect(qx+ms*(c+1),qy+ms*(r+1),ms*(e-c),ms+.02,'F');c=e}else c++}}
     const tw=qx-x-6;doc.setTextColor(20,26,56);doc.setFont('helvetica','bold');let fs=15,lines;
@@ -788,13 +818,13 @@ async function driveSync(){
   if(!db){clearTimeout(tmo);status('Sign in to mark attendance.');return}
   try{me=await user?.id?.()??null}catch{}
   try{canAdmin=(await user?.canEdit?.())??false}catch{}
-  document.body.classList.toggle('leader',!canAdmin);route();
-  if(!canAdmin){try{myClubs=(await user?.clubs?.())||[]}catch{};$('#evDate').value=today();$('#evDate').min=today();$('#evDate').max=plusDays(60);$('#evToggle').textContent='Plan a race';$('#evNew button[type=submit]').textContent='Save race';$('#evType').value=new Date().getDay()===0?'race':'session';fillAreas()}
+  document.body.classList.toggle('leader',!canAdmin);if(!canAdmin){const ph=$('#planHere');ph.append($('#evNew'),$('#upBox'));$('#evNew').classList.remove('hide')}route();
+  if(!canAdmin){try{myClubs=(await user?.clubs?.())||[]}catch{};$('#evDate').value=today();$('#evDate').min=today();$('#evDate').max=plusDays(60);$('#evNew button[type=submit]').textContent='Save activity';$('#evType').value=new Date().getDay()===0?'race':'session';fillAreas()}
   $('#pForm').classList.toggle('hide',!canAdmin);$('#pEditor').classList.toggle('hide',!canAdmin);$('#pReadOnly').classList.toggle('hide',canAdmin);
   let gotP=false,gotE=false;const ready=()=>{if(gotP&&gotE){clearTimeout(tmo);status(`Connected · ${people.size} people registered`)}};
   db.collection('people').onSnapshot(s=>{people=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache){gotP=true;ready()}renderPeople();renderCards();renderHits();renderRace();queueSync()},e=>{clearTimeout(tmo);status('Couldn’t load the people list. Reload to try again.')});
-  db.collection('events').onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));if(!s.metadata.fromCache){gotE=true;ready()}renderEvents();renderRace();queueSync()},e=>{clearTimeout(tmo);status('Couldn’t load events. Reload to try again.')});
-  db.collection('venues').onSnapshot(s=>{venues=new Map(s.docs.map(d=>[d.id,d.data()]));if($('#evNew').classList.contains('hide'))fillAreas();queueSync()},()=>{});
+  let firstEv=true;db.collection('events').onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));if(firstEv&&!canAdmin&&!location.hash){firstEv=false;route()}if(!s.metadata.fromCache){gotE=true;ready()}renderEvents();renderRace();queueSync()},e=>{clearTimeout(tmo);status('Couldn’t load events. Reload to try again.')});
+  db.collection('venues').onSnapshot(s=>{venues=new Map(s.docs.map(d=>[d.id,d.data()]));if(canAdmin)renderPeople();if($('#evNew').classList.contains('hide'))fillAreas();queueSync()},()=>{});
   db.collection('races').onSnapshot(s=>{races=new Map(s.docs.map(d=>[d.id,d.data()]));renderRaceList();queueSync()},()=>{});
   db.collection('approvals').onSnapshot(s=>{appr=new Map(s.docs.map(d=>[d.id,d.data()]));renderRaceList();queueSync()},()=>{});
   setTimeout(fillCounts,1500);
