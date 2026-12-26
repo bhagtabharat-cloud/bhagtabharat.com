@@ -26,9 +26,9 @@ const CLUB=[[/gandhi/,'Gandhi Nagar'],[/usman/,'Usmanpur'],[/karawal|karwal/,'Ka
  [/46/,'Sector 46'],[/45/,'Sector 45'],[/sector 04|sector 4\b/,'Sector 4'],[/katshila|takshila/,'Katshila Ground'],[/ravi/,'Ravi Nagar'],[/grover/,'Grover Farm'],
  [/kasan/,'Kasan'],[/panchga/,'Panchgaon'],[/phase/,'Phase 1'],[/virat/,'Viratnagar'],[/amroha/,'Amroha'],[/nathua/,'Nathuakhan'],[/satbunga/,'Satbunga Chipa'],
  [/talla/,'Talla Ramgarh'],[/anand vihar/,'Anand Vihar']];
-const HOME={'Noida Stadium':'Noida','FNG Road':'Noida','Sector 63':'Noida','Gandhi Nagar':'East Delhi','New Gurgaon':'Gurgaon (New)'};
+const HOME={'Noida Stadium':'Noida','FNG Road':'Noida','Sector 63':'Noida','Gandhi Nagar':'East Delhi','New Gurgaon':'Gurgaon'};
 const title=s=>s.split(/\s+/).filter(Boolean).map(w=>/^(and|or)$/i.test(w)?w.toLowerCase():w[0].toUpperCase()+w.slice(1).toLowerCase()).join(' ');
-const normArea=a=>{a=String(a??'').trim();return AREA[a.toLowerCase()]||a.replace('Old Gurgaon','Gurgaon (Old)').replace('New Gurgaon','Gurgaon (New)')};
+const normArea=a=>{a=String(a??'').trim();return AREA[a.toLowerCase()]||a.replace('Old Gurgaon','Gurgaon').replace('New Gurgaon','Gurgaon')};
 const normClub=c=>{const s=String(c??'').trim().toLowerCase();for(const[rx,n]of CLUB)if(rx.test(s))return n;return title(String(c??''))||'Unknown'};
 const normOwner=o=>{o=String(o??'').replace(/\uFEFF/g,'').trim().replace(/^(mr|mrs|ms)\.?\s+/i,'')
  .replace('Dharmender','Dharmendra').replace('Khasyap','Kashyap').replace('Parkash','Prakash').replace('Pream','Prem');return title(o)||'Unknown'};
@@ -44,7 +44,7 @@ function races(values){
  return{races:out,meta:{updated:iso(new Date()),rows,races:out.length,dups,first:out[0]?.d,last:out.at(-1)?.d,live:true}}}
 
 // ---- monthly numbers ----
-const RA={'North East Delhi':'delhi','East Delhi':'delhi','Noida':'ncr','Ghaziabad':'ncr','Gurgaon (Old)':'gur','Gurgaon (New)':'gur','Amroha':'amr','Viratnagar':'vir'};
+const RA={'North East Delhi':'delhi','East Delhi':'delhi','Noida':'ncr','Ghaziabad':'ncr','Gurgaon':'gur','Gurgaon (Old)':'gur','Gurgaon (New)':'gur','Amroha':'amr','Viratnagar':'vir'};
 function act(values){const h=(values[0]||[]).map(x=>String(x).trim());return values.slice(1).filter(r=>r&&r[1]).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))}
 function build(B,R,H,K){
  const first=B.MON_FROM||'2026-04',months=B.MON.map((m,i)=>{let y=+first.slice(0,4),mm=+first.slice(5,7)-1+i;y+=Math.floor(mm/12);mm%=12;return y+'-'+String(mm+1).padStart(2,'0')});
