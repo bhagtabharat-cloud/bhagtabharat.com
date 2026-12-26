@@ -72,6 +72,13 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .liveBox.hit .liveAim{border-color:#22c55e}
 #liveStop{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#fff}
 #liveBtn[hidden]{display:none}
+#scanPop{position:fixed;left:12px;right:12px;top:12px;z-index:50;border-radius:22px;padding:22px 20px;display:none;align-items:center;gap:18px;color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.35);font-family:Barlow,sans-serif}
+#scanPop.show{display:flex;animation:popIn .18s ease-out}
+#scanPop.ok{background:#15803d}#scanPop.warn{background:#d97706}#scanPop.err{background:#b91c1c}#scanPop.busy{background:#1e3a8a}
+#popIcon{flex:0 0 76px;height:76px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font:700 48px/1 "Barlow Condensed",sans-serif}
+#popTitle{font:700 30px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+#popName{font:700 22px/1.2 Barlow,sans-serif;margin-top:4px}#popSub{font-size:15px;opacity:.92;margin-top:2px}
+@keyframes popIn{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
 .big small{font:500 14px Barlow,sans-serif}
 #flash{border-radius:14px;padding:16px;font-size:20px;font-weight:600;min-height:64px;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line)}
 #flash.ok{background:var(--okb);color:var(--ok);border-color:transparent}
@@ -88,6 +95,7 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
 .out{color:var(--mute)}
 </style>
 <main class="wrap">
+<div id="scanPop" role="alert" aria-live="assertive"><div id="popIcon"></div><div><div id="popTitle"></div><div id="popName"></div><div id="popSub"></div></div></div>
 <section id="v-scan">
   <div class="box">
     <div class="ev">
@@ -343,21 +351,35 @@ function leaderHits(){clearTimeout(findT);const q=$('#findIn').value.trim(),box=
     box.innerHTML=list.length?list.map(p=>`<div class="hit"><span><b>${esc(p.name)}</b> <span class="tag ${p.kind==='Kid'?'k':'v'}">${esc(p.kind)}</span><br><span class="mute">${esc(p.club)} · ${esc(p.id)}</span></span>${p.checkedIn?'<span class="mute">Checked in</span>':`<button type="button" data-mark="${esc(p.id)}">Check in</button>`}</div>`).join(''):'<p class="mute">No match.</p>'}
   catch(e){box.innerHTML='<p class="mute">'+esc(errMsg(e))+'</p>'}},350)}
 /* ---------- marking ---------- */
-async function markLeader(id,how){busy=true;
+/* ---------- big result card after each scan: green = saved, amber = already in, red = not saved ---------- */
+let popT=0,audC=null;
+function beep(kind){try{audC=audC||new (window.AudioContext||window.webkitAudioContext)();const t=audC.currentTime;
+  (kind==='ok'?[[880,0],[1320,.12]]:kind==='warn'?[[660,0]]:[[220,0],[180,.18]]).forEach(([f,d])=>{const o=audC.createOscillator(),g=audC.createGain();o.frequency.value=f;o.type=kind==='err'?'square':'sine';
+    g.gain.setValueAtTime(.25,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.16);o.connect(g).connect(audC.destination);o.start(t+d);o.stop(t+d+.17)})}catch{}}
+function pop(kind,title,name,sub){const el=$('#scanPop');clearTimeout(popT);el.className='show '+kind;
+  $('#popIcon').textContent=kind==='ok'?'✓':kind==='warn'?'!':kind==='busy'?'…':'✕';
+  $('#popTitle').textContent=title;$('#popName').textContent=name||'';$('#popSub').textContent=sub||'';
+  if(kind!=='busy'){beep(kind);if(navigator.vibrate)try{navigator.vibrate(kind==='ok'?120:kind==='warn'?[60,60,60]:[200,80,200])}catch{}
+    popT=setTimeout(()=>el.className='',kind==='ok'?1800:kind==='warn'?2200:3500)}}
+async function markLeader(id,how){busy=true;pop('busy','Saving…',id,'');
   try{const r=await bbCall('checkIn',{eventId:cur.id,personId:id,how});
-    flash(r.already?'warn':'ok',(r.already?`${r.id} was already checked in.`:`✓ ${r.id} checked in (${r.kind}).`)+` ${cur?evLabel(cur):''} · kids here: ${r.kids}.`)}
-  catch(e){flash('err',errMsg(e))}finally{busy=false}}
+    pop(r.already?'warn':'ok',r.already?'Already checked in':'Checked in',r.id,`${r.kind} · kids here: ${r.kids}`);
+    flash(r.already?'warn':'ok',(r.already?`${r.id} was already checked in.`:`✓ ${r.id} checked in (${r.kind}).`)+` ${cur?evLabel(cur):''} · kids here: ${r.kids}.`);
+    bbCall('find',{q:r.id,eventId:cur.id}).then(l=>{const h=(l||[]).find(x=>x.id===r.id);if(h&&$('#popName').textContent===r.id){$('#popName').textContent=h.name;$('#popSub').textContent=`${h.club} · ${r.id} · kids here: ${r.kids}`}}).catch(()=>{})}
+  catch(e){pop('err','Not checked in',id,errMsg(e));flash('err',errMsg(e))}finally{busy=false}}
 async function mark(raw,how){
   if(busy)return; if(!db)return flash('err','Not connected to the database yet.');
-  if(!cur)return flash('err','Pick or create today’s event first.');
+  if(!cur){pop('err','Pick an event first','','Choose today’s event at the top, then scan.');return flash('err','Pick or create today’s event first.')}
   const id=parse(raw),p=people.get(id);
-  if(!id)return; if(!canAdmin)return markLeader(id,how); if(!p)return flash('err',`“${id}” isn’t registered. Add them on the Kids & leaders tab.`);
+  if(!id)return; if(!canAdmin)return markLeader(id,how);
+  if(!p){pop('err','Card not registered',id,'Add them on the Kids & leaders tab.');return flash('err',`“${id}” isn’t registered. Add them on the Kids & leaders tab.`)}
   const ex=att.get(id);
-  if(ex){flash('warn',`${p.name} was already checked in at ${tm(ex.inAt)}.`);return}
-  busy=true;
+  if(ex){pop('warn','Already checked in',p.name,`${p.club||''} · at ${tm(ex.inAt)}`);flash('warn',`${p.name} was already checked in at ${tm(ex.inAt)}.`);return}
+  busy=true;pop('busy','Saving…',p.name,'');
   try{await db.doc(`events/${cur.id}/attendance/${id}`).set({personId:id,name:p.name,club:p.club||'',type:p.type,inAt:Date.now(),inBy:me,how});
-    flash('ok',`✓ ${p.name} checked in · ${p.club||''}`);
-  }catch(e){flash('err',errMsg(e))}finally{busy=false}}
+    pop('ok','Checked in',p.name,`${p.club||''} · ${id}`);flash('ok',`✓ ${p.name} checked in · ${p.club||''}`);
+  }catch(e){pop('err','Not checked in',p.name,errMsg(e));flash('err',errMsg(e))}finally{busy=false}}
+$('#scanPop').addEventListener('click',()=>{if(!$('#scanPop').classList.contains('busy'))$('#scanPop').className=''});
 
 $('#camIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   flash('','Reading the code…');let c=null;try{c=await decodeFile(f)}catch(e){if(e&&e.message==='noscanner')return flash('err','The scanner didn’t load. Check your internet and reload the page.')}
