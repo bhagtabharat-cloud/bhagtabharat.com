@@ -265,6 +265,7 @@ thead th{background:#0a8a3f;color:#fff}
 .split div{font-size:18px}
 @media(max-width:820px){.hero .ph{clip-path:none}.stories-band .stories{max-width:none}.stories-band .cutp{position:static;width:80%;margin:20px auto -80px;display:block}.hero .lanes{width:140%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.clubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:18px}.clubgrid .panel h3{margin:0 0 4px}.clubgrid .panel p{margin:0 0 10px;color:#4b5a51;font-size:14px}.clubgrid .chips span{background:var(--soft,#eef6f0);font-size:14px;padding:5px 12px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -289,6 +290,12 @@ thead th{background:#0a8a3f;color:#fff}
 <div class="marquee" aria-hidden="true"><div class="track"><img src="img/kids.jpg" alt=""><img src="img/start.jpg" alt=""><img src="img/stadium.jpg" alt=""><img src="img/runners.jpg" alt=""><img src="img/camp.jpg" alt=""><img src="img/session.jpg" alt=""><img src="img/kids.jpg" alt=""><img src="img/start.jpg" alt=""><img src="img/stadium.jpg" alt=""><img src="img/runners.jpg" alt=""><img src="img/camp.jpg" alt=""><img src="img/session.jpg" alt=""></div></div>
 
 <section class="band" style="padding-bottom:0"><div class="in"><div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:linear-gradient(120deg,var(--gx),var(--g));color:#fff;border-radius:18px;padding:20px 24px"><div style="flex:1;min-width:240px"><h3 style="margin:0;color:#fff">Race captains: report this Sunday's race</h3><p style="margin:4px 0 0;opacity:.88">Pick your club and race. The numbers come from the QR check-ins, and the admin team approves it.</p></div><a class="btn" href="app/#race" target="_blank" rel="noopener" style="background:var(--s);color:#1b0d00">Report a race</a><a class="btn" href="app/#scan" target="_blank" rel="noopener" style="background:#fff;color:var(--gx)">QR attendance</a></div></div></section>
+<section class="band" id="clubs-home" hidden><div class="in">
+ <h2 id="clubs-title">Our active clubs</h2>
+ <p class="lead">Every club below runs races and sessions with its own captain and volunteers.</p>
+ <div class="clubgrid" id="clubgrid"></div>
+</div></section>
+
 <section class="band"><div class="in">
  <h2>From one club to a flagship community</h2>
  <p class="lead">Responsibility comes before resources. Every club starts small and earns more support by proving it can lead, report and keep children coming back.</p>
@@ -493,6 +500,7 @@ thead th{background:#0a8a3f;color:#fff}
 
 <script src="races-data.js"></script>
 <script src="site-data.js"></script>
+<script src="clubs-data.js"></script>
 <script src="live.js"></script>
 <script>
 {const CAPTAIN_FORM='app/#race';const f=document.getElementById('capForm');if(CAPTAIN_FORM&&f){f.href=CAPTAIN_FORM;f.style.display='';}}
@@ -540,6 +548,10 @@ const T=[['Objective','Learn Bhagta Bharat operations','Build a strong volunteer
 $('tiers').innerHTML=`<thead><tr><th>Level</th><th>T1 Introductory</th><th>T2 Growth</th><th>T3 Flagship</th></tr></thead><tbody>${T.map(r=>`<tr><th scope="row">${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
 
 {const T5=BB_DATA.TOP||[];$('top5').innerHTML=(T5.length?T5:Array(5).fill(null)).slice(0,5).map(x=>x?`<div><b>${esc(x[0])}</b>${esc(x[1])}${x[2]?' · '+esc(x[2]):''}</div>`:`<div><b>${tf}</b></div>`).join('')}
+{const B=window.BB_CLUBS;if(B&&B.areas&&B.areas.length){
+ $('clubs-title').textContent=B.count+' active clubs in '+B.areas.length+' areas';
+ $('clubgrid').innerHTML=B.areas.map(([a,cs])=>`<div class="panel"><h3>${esc(a)}</h3><p>${cs.length} club${cs.length>1?'s':''}</p><div class="chips">${cs.map(c=>`<span>${esc(c)}</span>`).join('')}</div></div>`).join('');
+ $('clubs-home').hidden=false}}
 $('hkids').textContent=fmt(BB_DATA.HISAR.kids);
 $('ncapt').textContent=CAP.filter(x=>!x[2].includes('project lead')).length;
 {const key=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''),capOf=c=>{const k=key(c).replace(/^(noida)?sector/,'');const m=CAP.find(x=>{const y=key(x[1]);return y.includes(k)||k.includes(y.split(',')[0])});return m?m[2]:''};
