@@ -7,7 +7,7 @@ const GS='Google Sheets';
 const SRC={
  races:{id:'1NSwSzQiPWoaYmls_4MOyUiR7SRoB4FdYkHqPh_AcQU8',range:"'Form responses 2'!A1:M3000"},
  hisar:{id:'1FFrvdKclFqNn6ddZnuo5iftJ937DDmzTLvIlbkWo9VM',range:"'Hisar_Activities'!A4:H3000"},
- kasna:{id:'1Y2tCvbJ6wiSHRcKhFfqAiZk9yCZC90rKvCnu6TU31QY',range:"'Kasna_Activities'!A4:I3000"},
+ kasna:{id:'1NPPTt7Fw9RvDbPoi0THZWDuuOP0JwonGslSu3RjOM2Q',range:"'Activities'!A4:I3000"},
 };
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const num=x=>{const n=parseFloat(String(x??'').replace(/,/g,''));return isFinite(n)?Math.trunc(n):0};
@@ -64,7 +64,7 @@ function build(B,R,H,K){
    const k=T[t]||'Other';(ty[k]||(ty[k]=[0,0]));ty[k][0]++;ty[k][1]+=a;const c=CL[String(r['Club Name']||'').trim().toLowerCase()];if(c)cl[c]=(cl[c]||0)+a}
   B.D.hisar=m;Object.assign(B.HISAR,{types:Object.entries(ty).map(([k,v])=>[k,v[0],v[1]]).sort((a,b)=>b[2]-a[2]),clubs:Object.entries(cl).sort((a,b)=>b[1]-a[1]),acts:n,part:p})}
  if(K){const gn=[],nx=[],today=iso(new Date());let prev=null;
-  for(const r of act(K)){let d=pdate(r['Date']);if(d&&prev&&d<prev&&d.getDate()<=12)d=new Date(d.getFullYear(),d.getDate()-1,d.getMonth()+1);if(d)prev=d;if(!d)continue;
+  for(const r of act(K)){if(r['Club']!=null&&r['Club Name']==null)r['Club Name']=r['Club'];if(String(r['Activity Type']||'').trim()==='Sunday Race')r['Activity Type']='Race';let d=pdate(r['Date']);if(d&&prev&&d<prev&&d.getDate()<=12)d=new Date(d.getFullYear(),d.getDate()-1,d.getMonth()+1);if(d)prev=d;if(!d)continue;
    const club=String(r['Club Name']||'').trim().replace('Nat Mariya','Nat Madhaiya'),t=String(r['Activity Type']||'').trim(),st=String(r['Status']||'').trim().toLowerCase(),lab=d.getDate()+' '+MN[d.getMonth()];
    if(st.startsWith('scheduled')&&iso(d)>=today)nx.push(lab+': '+club+' '+t.toLowerCase());
    if(st==='completed')gn.push([lab,club,t,num(r['Actual Attendance']),iso(d)])}
