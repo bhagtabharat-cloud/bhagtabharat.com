@@ -230,7 +230,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <div class="cards" id="cardGrid"></div>
 </section>
 
-<section id="v-plan" class="hide"><div class="box"><h2 style="font-size:26px">Plan activity</h2><p class="mute" id="planSub">Add your club’s next Sunday race or session, from today up to 60 days ahead. An admin approves it. On race day it’s picked on the Scan tab automatically.</p><div id="planHere"></div></div></section>
+<section id="v-plan" class="hide"><div class="box"><h2 style="font-size:26px">Plan activity</h2><p class="mute" id="planSub">Add your club’s next Sunday race or session, from today up to 60 days ahead. An admin approves it. On race day it’s picked on the Scan tab automatically.</p><div id="planHere"></div></div><div class="box" id="allUpBox" style="margin-top:14px" hidden><h3 style="font-size:20px;margin-bottom:4px">All clubs’ upcoming activities</h3><p class="mute" style="margin-top:0">To see what’s happening across Bhagta Bharat. View only.</p><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Area</th><th>Club</th><th>Activity</th><th>Reporting</th><th>Details</th><th>Status</th></tr></thead><tbody id="allUp"></tbody></table></div></div></section>
 <section id="v-race" class="hide">
 <style>
 .pick{display:flex;flex-wrap:wrap;gap:8px}
@@ -329,7 +329,7 @@ const views=['scan','people','cards','report','race','appr','plan'];
 function route(){const h=location.hash.slice(1),v=document.body.classList.contains('leader')?(['race','plan'].includes(h)?h:h==='scan'||events.some(e=>scanable(e)&&e.date===today())?'scan':'plan'):views.includes(location.hash.slice(1))?location.hash.slice(1):'scan';
   views.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
-  if(v==='cards')setTimeout(renderCards);if(v==='report')setTimeout(renderReport);if(v==='race')setTimeout(()=>{renderRace();fillCounts()});if(v==='appr')setTimeout(renderAppr);}
+  if(v==='cards')setTimeout(renderCards);if(v==='report')setTimeout(renderReport);if(v==='race')setTimeout(()=>{renderRace();fillCounts()});if(v==='appr')setTimeout(renderAppr);if(v==='plan')setTimeout(renderAllUp);}
 addEventListener('hashchange',route);route();
 
 /* ---------- flash ---------- */
@@ -493,7 +493,7 @@ $('#evNew').addEventListener('submit',async e=>{e.preventDefault();const em=$('#
     if(type==='session'&&!topic){em.textContent='Say what the session will be.';return}
     if(!s.exists)await ref.set({date,type,venue,area,city:area,address,lat:g?.lat??null,lng:g?.lng??null,time,categories,topic,createdAt:Date.now(),createdBy:me});
     else if(time&&s.data()?.time!==time)await ref.update({time});
-    if(date>today()){$('#evTime').value='';$('#evDate').value=today();flash('ok',`Race planned: ${fdate(date)}${time?' · report at '+hhmm(time):''} · ${venue}.${canAdmin?'':' An admin will approve it.'} On race day it’s picked for scanning automatically.`);pop('ok',type==='race'?'Race planned':'Session planned',venue,`${fdate(date)}${time?' · report at '+hhmm(time):''}`);renderEvents();return}
+    if(date>today()){setTimeout(renderAllUp,500);$('#evTime').value='';$('#evDate').value=today();flash('ok',`Race planned: ${fdate(date)}${time?' · report at '+hhmm(time):''} · ${venue}.${canAdmin?'':' An admin will approve it.'} On race day it’s picked for scanning automatically.`);pop('ok',type==='race'?'Race planned':'Session planned',venue,`${fdate(date)}${time?' · report at '+hhmm(time):''}`);renderEvents();return}
     store('bbEv',id);store('bbVenue',venue);pick(id);$('#evNew').classList.remove('hide');setTimeout(()=>{location.hash='#scan'},0);$('#evNew').classList.add('hide');$('#evVenue').value='';if(sel===NEWV)setTimeout(()=>{$('#evVenueSel').value=venue;showVenue()},300);flash('ok',canAdmin?'Event ready — start scanning.':'Event ready — start scanning. An admin will approve it later.');renderEvents()}
   catch(err){flash('err',errMsg(err));em.textContent=errMsg(err)+(err?.message?' ('+err.message+')':'')}});
 $('#rEv').addEventListener('change',e=>{if(!e.target.value)return;store('bbEv',e.target.value);$('#evSel').value=e.target.value;pick(e.target.value);setTimeout(renderReport,50)});
@@ -514,6 +514,8 @@ $('#upBox').addEventListener('click',async ev=>{const b=ev.target.closest('butto
     else{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to cancel';b.disabled=false;setTimeout(()=>{b.dataset.sure='';b.textContent='Cancel'},4000);return}
       await db.doc('events/'+id).update({status:'cancelled'});e.status='cancelled';flash('warn',`Race cancelled: ${fdate(e.date)} · ${e.venue}`);renderEvents()}}
   catch(er){flash('err',errMsg(er))}finally{b.disabled=false}});
+async function renderAllUp(){const box=$('#allUpBox');if(!box||canAdmin||!window.bbCall)return;try{const L=await bbCall('allUpcoming',{});box.hidden=false;
+  $('#allUp').innerHTML=L.length?L.map(e=>`<tr><td>${esc(fdate(e.date))}</td><td>${esc(e.area)}</td><td>${esc(e.club)}</td><td>${e.type==='race'?'Sunday race':'Session'}</td><td>${esc(hhmm(e.time))}</td><td>${esc(e.categories?.length?e.categories.join(', '):e.topic||'')}</td><td>${e.status==='pending'?'Waiting':'Approved'}</td></tr>`).join(''):'<tr><td colspan="7" class="mute">No upcoming activities yet.</td></tr>'}catch(e){box.hidden=true}}
 function renderEvents(){setTimeout(renderAppr);const sel=$('#evSel'),v=cur?.id||load('bbEv')||'';
   sel.innerHTML=events.length?events.map(e=>`<option value="${esc(e.id)}">${esc(evLabel(e))}</option>`).join(''):'<option value="">No event yet — create one</option>';
   const lv=load('bbVenue'),has=events.find(e=>e.id===v),ok=e=>scanable(e)&&e.date===today(),todays=events.find(e=>ok(e)&&e.venue===lv)||events.find(ok);
