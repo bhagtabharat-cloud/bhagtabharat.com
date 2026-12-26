@@ -34,7 +34,7 @@ pre,.scroll{overflow-x:auto}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="config.js"></script>
 <script src="bb-backend.js"></script>
-<style>body:not(.leader) #nav a[href="#plan"],body.leader #evToggle,body.leader #nav a:not([href="#scan"]):not([href="#race"]):not([href="#plan"]),body.leader .rcAdm,body:not(.leader) #rcEvL,body.leader #stats,body.leader #stats+.box{display:none!important}</style>
+<style>#evToggle,body.leader #nav a:not([href="#scan"]):not([href="#race"]):not([href="#plan"]),body.leader .rcAdm,body:not(.leader) #rcEvL,body.leader #stats,body.leader #stats+.box{display:none!important}</style>
 <style>.apprN{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:#f07d16;color:#fff;font-size:12px;line-height:20px;text-align:center;margin-left:4px}.apprN[hidden]{display:none}</style>
 </head>
 <body>
@@ -230,7 +230,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <div class="cards" id="cardGrid"></div>
 </section>
 
-<section id="v-plan" class="hide"><div class="box"><h2 style="font-size:26px">Plan activity</h2><p class="mute">Add your club’s next Sunday race or session, from today up to 60 days ahead. An admin approves it. On race day it’s picked on the Scan tab automatically.</p><div id="planHere"></div></div></section>
+<section id="v-plan" class="hide"><div class="box"><h2 style="font-size:26px">Plan activity</h2><p class="mute" id="planSub">Add your club’s next Sunday race or session, from today up to 60 days ahead. An admin approves it. On race day it’s picked on the Scan tab automatically.</p><div id="planHere"></div></div></section>
 <section id="v-race" class="hide">
 <style>
 .pick{display:flex;flex-wrap:wrap;gap:8px}
@@ -493,8 +493,8 @@ $('#evNew').addEventListener('submit',async e=>{e.preventDefault();const em=$('#
     if(type==='session'&&!topic){em.textContent='Say what the session will be.';return}
     if(!s.exists)await ref.set({date,type,venue,area,city:area,address,lat:g?.lat??null,lng:g?.lng??null,time,categories,topic,createdAt:Date.now(),createdBy:me});
     else if(time&&s.data()?.time!==time)await ref.update({time});
-    if(date>today()){if(canAdmin)$('#evNew').classList.add('hide');$('#evTime').value='';$('#evDate').value=today();flash('ok',`Race planned: ${fdate(date)}${time?' · report at '+hhmm(time):''} · ${venue}.${canAdmin?'':' An admin will approve it.'} On race day it’s picked for scanning automatically.`);pop('ok',type==='race'?'Race planned':'Session planned',venue,`${fdate(date)}${time?' · report at '+hhmm(time):''}`);renderEvents();return}
-    store('bbEv',id);store('bbVenue',venue);pick(id);if(!canAdmin){$('#evNew').classList.remove('hide');setTimeout(()=>{location.hash='#scan'},0)}$('#evNew').classList.add('hide');$('#evVenue').value='';if(sel===NEWV)setTimeout(()=>{$('#evVenueSel').value=venue;showVenue()},300);flash('ok',canAdmin?'Event ready — start scanning.':'Event ready — start scanning. An admin will approve it later.');renderEvents()}
+    if(date>today()){$('#evTime').value='';$('#evDate').value=today();flash('ok',`Race planned: ${fdate(date)}${time?' · report at '+hhmm(time):''} · ${venue}.${canAdmin?'':' An admin will approve it.'} On race day it’s picked for scanning automatically.`);pop('ok',type==='race'?'Race planned':'Session planned',venue,`${fdate(date)}${time?' · report at '+hhmm(time):''}`);renderEvents();return}
+    store('bbEv',id);store('bbVenue',venue);pick(id);$('#evNew').classList.remove('hide');setTimeout(()=>{location.hash='#scan'},0);$('#evNew').classList.add('hide');$('#evVenue').value='';if(sel===NEWV)setTimeout(()=>{$('#evVenueSel').value=venue;showVenue()},300);flash('ok',canAdmin?'Event ready — start scanning.':'Event ready — start scanning. An admin will approve it later.');renderEvents()}
   catch(err){flash('err',errMsg(err));em.textContent=errMsg(err)+(err?.message?' ('+err.message+')':'')}});
 $('#rEv').addEventListener('change',e=>{if(!e.target.value)return;store('bbEv',e.target.value);$('#evSel').value=e.target.value;pick(e.target.value);setTimeout(renderReport,50)});
 $('#evSel').addEventListener('change',e=>{store('bbEv',e.target.value||null);const ev=events.find(x=>x.id===e.target.value);if(ev)store('bbVenue',ev.venue);pick(e.target.value)});
@@ -518,7 +518,7 @@ function renderEvents(){setTimeout(renderAppr);const sel=$('#evSel'),v=cur?.id||
   sel.innerHTML=events.length?events.map(e=>`<option value="${esc(e.id)}">${esc(evLabel(e))}</option>`).join(''):'<option value="">No event yet — create one</option>';
   const lv=load('bbVenue'),has=events.find(e=>e.id===v),ok=e=>scanable(e)&&e.date===today(),todays=events.find(e=>ok(e)&&e.venue===lv)||events.find(ok);
   const want=(has&&ok(has))?v:todays?todays.id:(has&&scanable(has))?v:(events.find(scanable)?.id||events[0]?.id||'');renderUp();
-  if(want){sel.value=want;if(cur?.id!==want)pick(want)}else if(!events.length&&canAdmin){$('#evNew').classList.remove('hide')}}
+  if(want){sel.value=want;if(cur?.id!==want)pick(want)}}
 function renderAppr(){const ae=$('#aEv'),ar=$('#aRace'),n=$('#apprN');if(!ae||!canAdmin){if(n)n.hidden=true;return}
   const E=events.filter(e=>e.status==='pending').sort((a,b)=>b.date.localeCompare(a.date));
   const Rr=[...races.values()].filter(r=>!appr.get(r.id)).sort((a,b)=>b.date.localeCompare(a.date));
@@ -821,7 +821,7 @@ async function driveSync(){
   if(!db){clearTimeout(tmo);status('Sign in to mark attendance.');return}
   try{me=await user?.id?.()??null}catch{}
   try{canAdmin=(await user?.canEdit?.())??false}catch{}
-  document.body.classList.toggle('leader',!canAdmin);if(!canAdmin){const ph=$('#planHere');ph.append($('#evNew'),$('#upBox'));$('#evNew').classList.remove('hide')}route();
+  document.body.classList.toggle('leader',!canAdmin);if(canAdmin)$('#planSub').textContent='Add a Sunday race or session for any club. Activities you add are approved straight away. Club captains’ activities wait for you in Approvals.';{const ph=$('#planHere');ph.append($('#evNew'),$('#upBox'));$('#evNew').classList.remove('hide')}route();
   if(!canAdmin){try{myClubs=(await user?.clubs?.())||[]}catch{};$('#evDate').value=today();$('#evDate').min=today();$('#evDate').max=plusDays(60);$('#evNew button[type=submit]').textContent='Save activity';$('#evType').value=new Date().getDay()===0?'race':'session';fillAreas()}
   $('#pForm').classList.toggle('hide',!canAdmin);$('#pEditor').classList.toggle('hide',!canAdmin);$('#pReadOnly').classList.toggle('hide',canAdmin);
   let gotP=false,gotE=false;const ready=()=>{if(gotP&&gotE){clearTimeout(tmo);status(`Connected · ${people.size} people registered`)}};
