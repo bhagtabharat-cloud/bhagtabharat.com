@@ -369,14 +369,14 @@ thead th{background:#0a8a3f;color:#fff}
   <div class="panel"><h3>By activity type</h3><div class="rows" id="bytype"></div>
    <p class="note" style="margin-top:10px">Sessions are recorded in detail for Hisar and Greater Noida.</p></div>
   <div class="panel"><h3>Girls in Sunday races</h3><div class="rows" id="girls"></div>
-   <p class="note" style="margin-top:10px">Share of girls among race participants, by month, where boys and girls are recorded. Hisar split <span class="tbc">to fill</span></p></div>
+   <p class="note" style="margin-top:10px">Share of girls among race participants, by month, where boys and girls are recorded. <span id="hgirls"></span></p></div>
  </div>
  <h2 style="margin-top:48px">Beyond the race</h2>
  <div class="kpis">
   <div class="kpi"><b>215</b><span>students in two study centres, Noida and Loni, run with With You Foundation and Meri Yatra Foundation</span></div>
   <div class="kpi"><b>4</b><span>partner schools in Hisar with weekly sessions</span></div>
   <div class="kpi"><b id="hkids"></b><span>children registered in Hisar club records</span></div>
-  <div class="kpi"><b><span class="tbc">to fill</span></b><span>active children today, all clubs</span></div>
+  <div class="kpi"><b id="regkids"></b><span>children registered by name so far, in Hisar and Greater Noida. Other areas <span class="tbc">to fill</span></span></div>
  </div>
 </div></section>
 </div>
@@ -429,8 +429,8 @@ thead th{background:#0a8a3f;color:#fff}
  <p class="lead">Our clubs are run by young people from the same colonies, many of whom started as runners. Every club is built around an 11-person leadership team.</p>
  <p><a class="btn s" href="#join" id="join-btn">Register as a leader</a></p>
  <div class="kpis">
-  <div class="kpi"><b id="ncapt"></b><span>clubs with a named captain in 2026 records</span></div>
-  <div class="kpi"><b><span class="tbc">to fill</span></b><span>active leaders and volunteers</span></div>
+  <div class="kpi"><b id="ncapt"></b><span>active clubs, each with a named captain</span></div>
+  <div class="kpi"><b>100+</b><span>leaders and volunteers on our club lists</span></div>
   <div class="kpi"><b>30+</b><span>former leaders now run their own businesses</span></div>
  </div>
  <h2 style="margin-top:36px">The club leadership team</h2>
@@ -477,6 +477,7 @@ thead th{background:#0a8a3f;color:#fff}
  </div>
  <div id="regs" hidden><h2>Leader registrations</h2><p class="note">Only the Bhagta Bharat team sees this list.</p><div class="scroll"><table class="stack" id="regs-t"></table></div></div>
  <h2 style="margin-top:44px">Top 5 leaders of the year</h2>
+ <p class="note">The five captains with the most participations at the races they led, April to December 2026.</p>
  <div class="stories" id="top5"></div>
  <h2 style="margin-top:44px">Club by club</h2>
  <div class="scroll"><table class="stack" id="captains"></table></div>
@@ -533,7 +534,7 @@ thead th{background:#0a8a3f;color:#fff}
 </div></section>
 
 <footer class="band"><div class="in">
- <div><strong style="color:#fff">Bhagta Bharat</strong><br>C-149, Okhla Phase-1, New Delhi 110020 <span class="tbc">C-149 or C-150</span><br>bhagtabharat@gmail.com</div>
+ <div><strong style="color:#fff">Bhagta Bharat</strong><br>C-149, Okhla Phase-1, New Delhi 110020<br>bhagtabharat@gmail.com</div>
  <div>Founded 2012 by Vivek Bhushan and Asim Handa<br><a href="https://www.bhagtabharat.in/">bhagtabharat.in</a> · <a href="https://www.instagram.com/bhagta.bharat/">Instagram</a> · <a href="https://www.youtube.com/user/BhagtaBharat">YouTube</a><br><a href="#races">Race dashboard</a></div>
 </div></footer>
 
@@ -593,8 +594,13 @@ $('tiers').innerHTML=`<thead><tr><th>Level</th><th>T1 Introductory</th><th>T2 Gr
  $('clubgrid').innerHTML=B.areas.map(([a,cs])=>`<div class="panel"><h3>${esc(a)}</h3><p>${cs.length} club${cs.length>1?'s':''}</p><div class="chips">${cs.map(c=>`<span>${esc(c)}</span>`).join('')}</div></div>`).join('');
  $('clubs-home').hidden=false}}
 $('hkids').textContent=fmt(BB_DATA.HISAR.kids);
-$('ncapt').textContent=CAP.filter(x=>!x[2].includes('project lead')).length;
-{const key=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,''),capOf=c=>{const k=key(c).replace(/^(noida)?sector/,'');const m=CAP.find(x=>{const y=key(x[1]);return y.includes(k)||k.includes(y.split(',')[0])});return m?m[2]:''};
+$('ncapt').textContent=CAP.filter(x=>x[3]!='not active').length;
+$('regkids').textContent=fmt(BB_DATA.HISAR.kids+BB_DATA.GN_KIDS);
+// Race form records for one or more areas between two dates (from included, to not included)
+const raceSum=(areas,from,to)=>{const v=(window.RACES||[]).filter(r=>areas.includes(r.a)&&r.d>=from&&r.d<to);return{n:v.length,kids:v.reduce((s,r)=>s+r.n,0),b:v.reduce((s,r)=>s+r.b,0),g:v.reduce((s,r)=>s+r.g,0),clubs:[...new Set(v.map(r=>r.c))]}};
+const HG=raceSum(['Hisar'],'2026-04','2026-12'),hisarGirls=HG.b+HG.g?Math.round(HG.g/(HG.b+HG.g)*100)+'%':'';
+$('hgirls').textContent=hisarGirls?`Hisar is not in this chart: there, ${hisarGirls} of Sunday race participants from April to November were girls.`:'';
+{const base=x=>String(x).split(/[,(]/)[0].toLowerCase().replace(/[^a-z0-9]/g,'').replace('nagri','nagari'),capOf=c=>{const m=CAP.find(x=>base(x[1])==base(c));return m?m[2]:''};
  const dm=d=>{const[y,m,dd]=d.split('-');return +dd+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+y.slice(2)};
  const C=BB_DATA.CLUBS||[];
  $('captains').innerHTML=`<thead><tr><th>Club</th><th>Area</th><th>Club Captain</th><th>Latest race run by</th><th>Races, last 6 months</th><th>Last race</th></tr></thead><tbody>${C.map(c=>`<tr><th scope="row">${esc(c.club)}</th><td>${esc(c.area)}</td><td>${capOf(c.club)?esc(capOf(c.club)):tf}</td><td>${esc(c.owner)}</td><td>${c.races}</td><td>${dm(c.last)}</td></tr>`).join('')}</tbody>`;
@@ -604,14 +610,14 @@ const P={
  'delhi-police':{name:'North East & East Delhi',img:'img/start.jpg',chips:[['CSR partner','Ace Insurance'],['With','Delhi Police']],
   intro:'Sunday races and club sessions for children in the dense colonies of North East and East Delhi, run with Delhi Police and funded through Ace Insurance\'s CSR programme.',
   kind:'race',data:D.delhi,clubs:[['New Jafarabad',539],['Gandhi Nagar',473],['Karawal Nagar',378],['Usmanpur',373],['Shastri Park',156],['Nand Nagari',85],['Seelampur',82]],
-  notes:['November 2026 races are not in the data yet.','Races are scheduled in Usmanpur and Seelampur on 13 December 2026.'],
+  notes:['No races in November 2026, because of the winter pollution limits (GRAP 4).',(x=>`In December 2026: ${x.n} races with ${fmt(x.kids)} participations, not in the chart above.`)(raceSum(['North East Delhi','East Delhi'],'2026-12','2027-01'))],
   tbc:['Project start date and duration','Delhi Police role, such as venues, officers at races or awareness sessions']},
  'hisar':{name:'Hisar, Haryana',img:'img/stadium.jpg',chips:[['CSR partner','Jindal']],
   intro:'Started in 2025 in Hisar\'s low-income colonies with school sessions, club sessions, information drives and Sunday races. The plan takes each club from weekly races to daily training and then to a community learning centre.',
   kind:'act',data:D.hisar,clubs:BB_DATA.HISAR.clubs,
   types:BB_DATA.HISAR.types.map(([n,c,p])=>[n+' ('+c+')',p]),
-  notes:['Since the project began in 2025: '+fmt(BB_DATA.HISAR.acts)+' activities and '+fmt(BB_DATA.HISAR.part)+' participations.',fmt(BB_DATA.HISAR.kids)+' children registered across the Hisar clubs.','Weekly sessions in 4 schools: BHP, Gurukul, Lord VK and Mother Sarda.'],
-  tbc:['Gender split for Hisar activities']},
+  notes:['Since the project began in 2025: '+fmt(BB_DATA.HISAR.acts)+' activities and '+fmt(BB_DATA.HISAR.part)+' participations.',fmt(BB_DATA.HISAR.kids)+' children registered across the Hisar clubs.',`${hisarGirls} of Sunday race participants from April to November 2026 were girls (${fmt(HG.g)} girls and ${fmt(HG.b)} boys).`,'Weekly sessions in 4 schools: BHP, Gurukul, Lord VK and Mother Sarda.'],
+  tbc:[]},
  'greater-noida':{name:'Greater Noida (Kasna)',img:'img/runners.jpg',chips:[['CSR partner','Kanchan Metals']],
   intro:'Our newest project, planned for October 2026 to March 2027. Sunder Colony and Modi Nagar launched first, followed by Nat Madhaiya. The plan is 52 Sunday races over six months, with a dedicated area manager on site.',
   kind:'log',
@@ -622,7 +628,7 @@ const P={
  'gurugram':{name:'Gurugram, Amroha & Viratnagar',img:'img/camp.jpg',chips:[['Run by','Bhagta Bharat'],['CSR partner','Open']],
   intro:'Three areas run directly by Bhagta Bharat. Gurugram races across Phase 1, Sikenderpur, Kasan, Panchgaon and Kadipur. Amroha holds fun runs and mini races led by Dharmendra Singh, and Viratnagar in Rajasthan is led by Jai Singh.',
   kind:'gga',clubs:[['Gurugram',sum(D.gur,1)],['Amroha',sum(D.amr,1)],['Viratnagar',sum(D.vir,1)]],
-  notes:['Gurugram also held a race on 6 December 2026 with 66 children.','Gurugram had no races in May and June.','Viratnagar has no entries after August.','One repeated Amroha entry (2 August) is counted once.'],tbc:['Ramgarh (Uttarakhand) clubs and their 2026 data']},
+  notes:[(x=>`Gurugram also held ${x.n} races in December 2026 with ${fmt(x.kids)} participations.`)(raceSum(['Gurgaon'],'2026-12','2027-01')),'Gurugram had no races in May and June.','Viratnagar has no entries after August.','One repeated Amroha entry (2 August) is counted once.',(x=>`Ramgarh (Uttarakhand) has ${x.clubs.length} clubs: ${x.clubs.sort().join(', ')}. They held ${x.n} activities in 2026 with ${fmt(x.kids)} participations, not in the totals above.`)(raceSum(['Ramgarh'],'2026-01','2027-01'))],tbc:[]},
 };
 const TIER={'delhi-police':'T2 North East, T1 East','hisar':'T2, moving to T3','greater-noida':'T2, moving to T3','gurugram':'T1','noida':'Noida T2, Loni T1'};
 const cardsData=[
