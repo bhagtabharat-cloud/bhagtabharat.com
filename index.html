@@ -274,6 +274,13 @@ thead th{background:#0a8a3f;color:#fff}
 @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.tt{animation:none}.tick{overflow-x:auto}}
 .clubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;padding-top:4px;padding-bottom:20px}.clubgrid .panel{color:#142019}.clubgrid .panel h3{margin:0 0 4px}.clubgrid .panel p{margin:0 0 10px;color:#4b5a51;font-size:14px}.clubgrid .chips span{background:var(--soft,#eef6f0);font-size:14px;padding:5px 12px}
+/* Supporting partner logos: always on white, because the logos are drawn for a white background */
+.csr{background:#fff;color:#05612b;border-block:1px solid #d5e6da;padding:14px max(5vw,16px)}.csr[hidden]{display:none}
+.csr .in{display:flex;align-items:center;gap:14px 40px}.csr h2{font-size:20px;margin:0;white-space:nowrap}
+.csr ul{flex:1;display:flex;justify-content:space-around;align-items:center;gap:12px 28px;list-style:none;margin:0;padding:0}
+.csr li{display:flex;align-items:center;justify-content:center;height:60px}.csr img{height:auto}
+.csr .kan{width:165px}.csr .shu{width:116px}.csr .ace{width:108px}.csr .rad{width:148px}
+@media(max-width:820px){.csr .in{display:block}.csr h2{text-align:center;margin-bottom:8px}.csr ul{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px}.csr li{height:56px}.csr .kan{width:140px}.csr .shu{width:104px}.csr .ace{width:94px}.csr .rad{width:126px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -303,6 +310,15 @@ thead th{background:#0a8a3f;color:#fff}
   <div class="in clubgrid" id="clubgrid"></div>
  </details>
 </section>
+<section class="csr" aria-label="Our supporting partners"><div class="in">
+ <h2>Our supporting partners</h2>
+ <ul>
+  <li><img class="kan" src="img/partners/kanchan.webp" width="520" height="121" alt="Kanchan Metals"></li>
+  <li><img class="shu" src="img/partners/shubham.svg" width="130" height="57" alt="Shubham Housing Development Finance"></li>
+  <li><img class="ace" src="img/partners/ace.webp" width="400" height="213" alt="ACE Insurance Brokers"></li>
+  <li><img class="rad" src="img/partners/radnik.webp" width="520" height="133" alt="Radnik Exports"></li>
+ </ul>
+</div></section>
 
 <section class="band" style="padding-bottom:0"><div class="in"><div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:linear-gradient(120deg,var(--gx),var(--g));color:#fff;border-radius:18px;padding:20px 24px"><div style="flex:1;min-width:240px"><h3 style="margin:0;color:#fff">Race captains: report this Sunday's race</h3><p style="margin:4px 0 0;opacity:.88">Pick your club and race. The numbers come from the QR check-ins, and the admin team approves it.</p></div><a class="btn" href="app/#race" target="_blank" rel="noopener" style="background:var(--s);color:#1b0d00">Report a race</a><a class="btn" href="app/#scan" target="_blank" rel="noopener" style="background:#fff;color:var(--gx)">QR attendance</a></div></div></section>
 <section class="band"><div class="in">
@@ -502,6 +518,16 @@ thead th{background:#0a8a3f;color:#fff}
  </div>
 </div></section>
 
+<section class="csr" id="csr-foot" hidden aria-label="Our supporting partners"><div class="in">
+ <h2>Our supporting partners</h2>
+ <ul>
+  <li><img class="kan" src="img/partners/kanchan.webp" width="520" height="121" alt="Kanchan Metals"></li>
+  <li><img class="shu" src="img/partners/shubham.svg" width="130" height="57" alt="Shubham Housing Development Finance"></li>
+  <li><img class="ace" src="img/partners/ace.webp" width="400" height="213" alt="ACE Insurance Brokers"></li>
+  <li><img class="rad" src="img/partners/radnik.webp" width="520" height="133" alt="Radnik Exports"></li>
+ </ul>
+</div></section>
+
 <footer class="band"><div class="in">
  <div><strong style="color:#fff">Bhagta Bharat</strong><br>C-149, Okhla Phase-1, New Delhi 110020 <span class="tbc">C-149 or C-150</span><br>bhagtabharat@gmail.com</div>
  <div>Founded 2012 by Vivek Bhushan and Asim Handa<br><a href="https://www.bhagtabharat.in/">bhagtabharat.in</a> · <a href="https://www.instagram.com/bhagta.bharat/">Instagram</a> · <a href="https://www.youtube.com/user/BhagtaBharat">YouTube</a><br><a href="#races">Race dashboard</a></div>
@@ -696,6 +722,7 @@ function route(){
  if(h=='join'){if($('v-leaders').hidden){location.hash='leaders';setTimeout(()=>$('join').scrollIntoView(),50)}else $('join').scrollIntoView();return}
  const v=views.includes(h)?h:P[h]?'project':'home';
  for(const x of views)$('v-'+x).hidden=x!=v;
+ $('csr-foot').hidden=v=='home';
  pv.hidden=v!='project';pv.innerHTML=v=='project'?proj(h):'';
  document.title=v=='project'?P[h].name+', Bhagta Bharat':v=='races'?'Race dashboard, Bhagta Bharat':'Bhagta Bharat';
  for(const a of document.querySelectorAll('#nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')=='#'+(v=='project'?'projects':v));
