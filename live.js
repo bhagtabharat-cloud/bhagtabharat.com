@@ -20,13 +20,15 @@ function pdate(s){s=String(s??'').trim();let m;
 // ---- race report form (same rules as tools/sync_races.py) ----
 const AREA={'uttar pardesh':'Amroha','amroha up':'Amroha','amroha':'Amroha','rajasthan':'Viratnagar','ramgarh nainital':'Ramgarh'};
 const CLUB=[[/gandhi/,'Gandhi Nagar'],[/usman/,'Usmanpur'],[/karawal|karwal/,'Karawal Nagar'],[/jafarabad/,'New Jafarabad'],[/nand nagri|nand nagari/,'Nand Nagri'],
- [/seelam/,'Seelampur'],[/shastri/,'Shastri Park'],[/lal park/,'Lal Park'],[/loni/,'Loni'],[/st[ae]d/,'Noida Stadium'],[/fng/,'FNG Road'],[/63/,'Sector 63'],
- [/modi/,'Modi Nagar'],[/kasna/,'Kasna'],[/sund[ae]r/,'Sunder Colony'],[/ambedkar|ambedakar/,'Ambedkar Nagar'],[/shiv c/,'Shiv Colony'],[/azad/,'Azad Nagar'],
+ [/seelam/,'Seelampur'],[/shas?h?tri/,'Shastri Park'],[/lal park/,'Lal Park'],[/loni/,'Loni'],[/st[ae]d/,'Noida Stadium'],[/fng/,'FNG Road'],[/63/,'Sector 63'],
+ [/nat m/,'Nat Madhaiya'],[/modi/,'Modi Nagar'],[/kasna/,'Kasna'],[/sund[ae]r/,'Sunder Colony'],[/ambedkar|ambedakar/,'Ambedkar Nagar'],[/shiv c/,'Shiv Colony'],[/azad/,'Azad Nagar'],
  [/mahav/,'Mahavir Colony'],[/sec(tor)?[ -]?14/,'Sector 14'],[/model/,'Model Town'],[/arya|guru?kul/,'Arya Nagar'],[/surya/,'Surya Nagar'],[/bhp/,'BHP Colony'],
- [/46/,'Sector 46'],[/45/,'Sector 45'],[/sector 04|sector 4\b/,'Sector 4'],[/katshila|takshila/,'Katshila Ground'],[/ravi/,'Ravi Nagar'],[/grover/,'Grover Farm'],
+ [/sec(tor)?[ -]?10\b/,'Sector 10'],[/46/,'Sector 46'],[/45/,'Sector 45'],[/sector 04|sector 4\b/,'Sector 4'],[/katshila|takshila/,'Katshila Ground'],[/ravi/,'Ravi Nagar'],[/grover/,'Grover Farm'],
  [/kasan/,'Kasan'],[/panchga/,'Panchgaon'],[/phase/,'Phase 1'],[/virat/,'Viratnagar'],[/amroha/,'Amroha'],[/nathua/,'Nathuakhan'],[/satbunga/,'Satbunga Chipa'],
  [/talla/,'Talla Ramgarh'],[/anand vihar/,'Anand Vihar']];
-const HOME={'Noida Stadium':'Noida','FNG Road':'Noida','Sector 63':'Noida','Gandhi Nagar':'East Delhi','New Gurgaon':'Gurgaon'};
+// early reports typed only "Kasna": club per date from the Kasna project workbook
+const KASNA={"2026-10-18": "Sunder Colony", "2026-10-25": "Sunder Colony", "2026-11-01": "Modi Nagar", "2026-11-22": "Sunder Colony", "2026-11-29": "Nat Madhaiya"};
+const HOME={'Noida Stadium':'Noida','FNG Road':'Noida','Sector 63':'Noida','Gandhi Nagar':'East Delhi','Shastri Park':'North East Delhi','New Gurgaon':'Gurgaon'};
 const title=s=>s.split(/\s+/).filter(Boolean).map(w=>/^(and|or)$/i.test(w)?w.toLowerCase():w[0].toUpperCase()+w.slice(1).toLowerCase()).join(' ');
 const normArea=a=>{a=String(a??'').trim();return AREA[a.toLowerCase()]||a.replace('Old Gurgaon','Gurgaon').replace('New Gurgaon','Gurgaon')};
 const normClub=c=>{const s=String(c??'').trim().toLowerCase();for(const[rx,n]of CLUB)if(rx.test(s))return n;return title(String(c??''))||'Unknown'};
@@ -37,7 +39,7 @@ function races(values){
  const I={ts:col('timestamp'),date:col('date'),area:col('area'),club:col('club'),type:col('race type'),owner:col('owner'),tot:col('total participants'),boys:col('boys'),girls:col('girls'),lead:col('total leaders')};
  const seen=new Set(),out=[];let rows=0,dups=0;
  for(const r of values.slice(1)){if(!r||!r[I.ts])continue;rows++;const d=pdate(r[I.date]);if(!d)continue;
-  const c=normClub(r[I.club]);const a=HOME[c]||normArea(r[I.area]);const n=num(r[I.tot]);const k=iso(d)+'|'+c+'|'+n;
+  let c=normClub(r[I.club]);if(c=='Kasna')c=KASNA[iso(d)]||c;const a=HOME[c]||normArea(r[I.area]);const n=num(r[I.tot]);const k=iso(d)+'|'+c+'|'+n;
   if(seen.has(k)){dups++;continue}seen.add(k);
   out.push({d:iso(d),a,c,t:String(r[I.type]||'Fun Run').trim(),o:normOwner(r[I.owner]),n,b:num(r[I.boys]),g:num(r[I.girls]),l:num(r[I.lead])})}
  out.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);

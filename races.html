@@ -70,6 +70,40 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
 .pdf:hover{background:#ff9536}.pdf:disabled{opacity:.6;cursor:progress}
 #pdfMsg{flex-basis:100%;margin:0;font-size:13px;color:var(--mute)}#pdfMsg:empty{display:none}
 .toggle{font:inherit;font-size:12px;border:1px solid var(--line);background:none;color:var(--mute);border-radius:8px;padding:3px 8px;cursor:pointer;float:right}
+:root{--ca:light-dark(#2a78d6,#3987e5);--cb:light-dark(#c2387f,#d55181)}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:700;border:1px solid #ffffff66;background:none;color:#fff;padding:0 18px;min-height:44px;border-radius:999px;cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:#05612b;border-color:#fff}
+.tabs+*{margin-top:0}.top{padding-bottom:32px}
+.chips.l{margin-left:0}.filters .chips button{min-height:40px}
+.note{margin:10px 2px 0;color:var(--mute);font-size:13px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:22px;align-items:center;margin-top:16px}
+.hero h2{font-size:15px;color:var(--gt);margin:0}.hero .nm{font-size:clamp(28px,5vw,42px);font-weight:800;line-height:1.1;margin:4px 0 2px}
+.hero .facts{display:flex;flex-wrap:wrap;gap:8px 26px;margin:16px 0}.hero .facts b{display:block;font-size:26px;line-height:1.1}.hero .facts span{font-size:13px;color:var(--mute)}
+.hero canvas{width:100%;height:auto;border-radius:14px;display:block}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}.two .card{margin-top:0}
+.top5{list-style:none;margin:0;padding:0}.top5 li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.top5 li:last-child{border:0}.top5 .rank{width:30px;height:30px;font-size:14px;margin:0}
+.top5 .who b{font-size:16px}.top5 small{display:block;color:var(--mute);font-size:13px}.top5 .big{text-align:right;font-size:22px;font-weight:800;line-height:1.1}
+.top5 .big small{font-weight:600;font-size:12px}
+.near{background:var(--soft);border-radius:12px;padding:11px 14px;margin:12px 0 0;font-size:14px}
+.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.badge{background:var(--soft);border-radius:14px;padding:14px 16px}.badge i{font-style:normal;font-size:26px;line-height:1}.badge h3{margin:6px 0 2px;font-size:14px;color:var(--gt)}
+.badge b{font-size:17px;display:block;line-height:1.3}.badge p{margin:3px 0 0;font-size:13px;color:var(--mute)}
+.vs{table-layout:fixed}.vs th{white-space:normal;cursor:default;font-size:15px;color:var(--ink);vertical-align:bottom}.vs th i,.legend .ka,.legend .kb{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.ka{background:var(--ca)}.kb{background:var(--cb)}
+.vs td{padding:11px 8px}.vs td+td{font-size:19px}.vs td.win{font-weight:800}.vs td.win::after{content:" ▲";font-size:12px;color:var(--gt)}.vs td small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.shine{margin:14px 0 0;padding:0;list-style:none}.shine li{margin-top:6px}
+.cmp{position:relative;height:230px;margin:22px 0 0 40px;border-bottom:1px solid var(--line);display:flex;gap:6px}
+.cmp .gl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.cmp .gl span{position:absolute;right:100%;margin-right:6px;top:-9px;font-size:11px;color:var(--mute)}
+.cmp .pair{flex:1;display:flex;gap:2px;justify-content:center;align-items:flex-end;height:100%;position:relative;min-width:0}.cmp .pair>div{flex:0 1 20px;border-radius:4px 4px 0 0;position:relative}
+.cmp em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:11px}
+.cmpx{margin-left:40px}.chead{display:flex;gap:10px 16px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media(max-width:860px){.two,.hero{grid-template-columns:minmax(0,1fr)}.hero canvas{max-width:340px}}
+@media(max-width:600px){.cmp,.xl{gap:3px}#cMode{flex-basis:100%}#v-compare .filters label{flex:1 1 130px}#v-compare select{min-width:0;width:100%}.tabs button{padding:0 14px}}
 </style>
 </head>
 <body>
@@ -77,8 +111,14 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
   <img src="img/logo.png" alt="Bhagta Bharat">
   <div><h1>Race Captain Dashboard</h1><p>Every Sunday race our captains report, in one place</p></div>
   <a class="cta" id="formBtn" target="_blank" rel="noopener">＋ Submit race report</a>
+</div>
+<div class="tabs" role="tablist" aria-label="Dashboard pages">
+  <button role="tab" id="t-overview" aria-controls="v-overview">Overview</button>
+  <button role="tab" id="t-rankings" aria-controls="v-rankings">Rankings</button>
+  <button role="tab" id="t-compare" aria-controls="v-compare">Compare</button>
 </div></div>
 <main>
+<div id="v-overview" role="tabpanel" aria-labelledby="t-overview">
   <div class="filters">
     <label>Area<select id="fArea"></select></label>
     <label>Club<select id="fClub"></select></label>
@@ -118,6 +158,24 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
     <h2>Latest races</h2><p class="sub">Most recent 25 reports for this filter</p>
     <div class="scroll"><table id="recent"></table></div>
   </section>
+</div>
+<div id="v-rankings" role="tabpanel" aria-labelledby="t-rankings" hidden>
+  <div class="filters">
+    <div class="chips l" id="rKind" role="group" aria-label="Rank by"><button data-k="m">Monthly</button><button data-k="q">Quarterly</button></div>
+    <label><span id="rPerL">Month</span><select id="rPer"></select></label>
+  </div>
+  <p class="note" id="rNote"></p>
+  <div id="rBody"></div>
+</div>
+<div id="v-compare" role="tabpanel" aria-labelledby="t-compare" hidden>
+  <div class="filters">
+    <div class="chips l" id="cMode" role="group" aria-label="Compare"><button data-k="area">Areas</button><button data-k="club">Clubs</button></div>
+    <label>First<select id="cA"></select></label>
+    <label>Second<select id="cB"></select></label>
+    <div class="chips" id="cPer" role="group" aria-label="Period"><button data-k="3m">Last 3 months</button><button data-k="fy">Since Apr 2026</button><button data-k="all">Since Oct 2025</button></div>
+  </div>
+  <div id="cBody"></div>
+</div>
   <footer id="foot"></footer>
 </main>
 <div id="tip" role="tooltip"></div>
@@ -365,6 +423,191 @@ $('#pdfBtn').onclick = async () => {
       : (e && e.message=='lib') ? 'Could not load the PDF tool. Check the connection and try again.' : NOT_HERE;
   } finally { b.disabled = false; }
 };
+// ---- tabs ----
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
+const TABS = ['overview','rankings','compare'];
+function showTab(t, push){
+  if (!TABS.includes(t)) t = 'overview';
+  TABS.forEach(x => { $('#v-'+x).hidden = x!=t; $('#t-'+x).setAttribute('aria-selected', x==t); });
+  if (push) try { history.replaceState(null, '', '#'+t); } catch {}
+}
+TABS.forEach(t => $('#t-'+t).onclick = () => showTab(t, true));
+addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+const press = (id, k) => document.querySelectorAll(id+' button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k==k));
+
+// ---- rankings ----
+// Average = children / reports, every race type counted. A club needs this many races in the period to be ranked.
+const MIN = {m:2, q:4};
+const FINAL_AFTER = 3;   // days captains get to send late reports before a result is called final
+const qOf = m => m.slice(0,4)+'-Q'+Math.ceil(+m.slice(5,7)/3);
+const monthsOf = k => k[5]=='Q' ? [2,1,0].map(i => k.slice(0,5)+String(k[6]*3-i).padStart(2,'0')) : [k];
+const perName = k => { const m=monthsOf(k), n=x=>MON[+x.slice(5)-1]; return (m[1] ? n(m[0])+' to '+n(m[2]) : n(m[0]))+' '+k.slice(0,4); };
+const prevPer = k => k[5]=='Q' ? qOf(addM(monthsOf(k)[0],-1)) : addM(k,-1);
+const iso = d => d.toLocaleDateString('en-CA');
+const nextStart = k => addM(monthsOf(k).at(-1),1)+'-01';
+const finalOn = k => { const d=new Date(nextStart(k)+'T12:00'); d.setDate(d.getDate()+FINAL_AFTER); return iso(d); };
+const lastSunday = k => { const d=new Date(nextStart(k)+'T12:00'); do d.setDate(d.getDate()-1); while (d.getDay()); return iso(d); };
+const rk = {kind:'m', per:''};
+function perList(kind){
+  const l=[]; for (let m=M.first.slice(0,7); m<=lastMonth; m=addM(m,1)) { const k=kind=='q'?qOf(m):m; if (l[0]!=k) l.unshift(k); }
+  return l;
+}
+const people = o => o.split(/\s*(?:,|&|\band\b|\bor\b)\s*/i).filter(x => x && x!='All' && x!='Unknown');
+function group(rs, key){
+  const m = new Map();
+  rs.forEach(r => { const k=key(r); let c=m.get(k); if(!c) m.set(k, c={a:r.a,c:r.c,r:0,n:0,b:0,g:0,l:0,who:{}});
+    c.r++; c.n+=r.n; c.b+=r.b; c.g+=r.g; c.l+=r.l; people(r.o).forEach(o => c.who[o]=(c.who[o]||0)+1); });
+  m.forEach(c => { c.avg=c.n/c.r; c.gs=c.b+c.g ? c.g/(c.b+c.g)*100 : 0; });
+  return m;
+}
+const inside = k => { const ms=monthsOf(k); return R.filter(r => ms.includes(r.d.slice(0,7))); };
+const clubKey = r => r.a+'|'+r.c;
+const leaders = c => Object.entries(c.who).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(', ');
+const races = n => n+(n==1?' race':' races');
+function ranking(k){
+  const min = MIN[k[5]=='Q'?'q':'m'], all = group(inside(k), clubKey), ok = [...all.values()].filter(c => c.r>=min);
+  const byAvg = ok.slice().sort((x,y)=> y.avg-x.avg || y.r-x.r || x.c.localeCompare(y.c));
+  const byGirls = ok.filter(c=>c.g).sort((x,y)=> y.gs-x.gs || y.g-x.g || x.c.localeCompare(y.c));
+  const prev = group(inside(prevPer(k)), clubKey);
+  const up = ok.map(c => ({c, p:prev.get(clubKey(c))})).filter(x => x.p && x.p.r>=min/2 && Math.round(x.c.avg)>Math.round(x.p.avg))
+    .sort((x,y)=>(y.c.avg-y.p.avg)-(x.c.avg-x.p.avg))[0];
+  return {min, byAvg, byGirls, up};
+}
+function streaks(k){   // clubs with a race in each of the last 6 months; a month still running doesn't count against anyone
+  const end = monthsOf(k).filter(m => m<=lastMonth).at(-1), out = [];
+  if (addM(end,-5) < M.first.slice(0,7)) return out;
+  const has = {}; R.forEach(r => (has[clubKey(r)] ||= {c:r.c, m:new Set()}).m.add(r.d.slice(0,7)));
+  Object.values(has).forEach(h => {
+    const e = !h.m.has(end) && today<finalOn(end) ? addM(end,-1) : end;
+    if ([0,1,2,3,4,5].every(i => h.m.has(addM(e,-i)))) { let n=0; while (h.m.has(addM(e,-n))) n++; out.push({c:h.c, n}); }
+  });
+  return out.sort((a,b)=>b.n-a.n || a.c.localeCompare(b.c));
+}
+function row(c, i, big, unit, why){
+  return `<li><span class="rank ${i<3?'r'+(i+1):''}">${i+1}</span><div class="who"><b>${esc(c.c)}</b><small>${esc(c.a)}</small><small>${why}</small></div><div class="big">${big}<small>${unit}</small></div></li>`;
+}
+function drawRank(){
+  press('#rKind', rk.kind);
+  const list = perList(rk.kind);
+  if (!list.includes(rk.per)) rk.per = list.find(k => lastSunday(k)<=today) || list[0];
+  $('#rPerL').textContent = rk.kind=='q' ? 'Quarter' : 'Month';
+  $('#rPer').innerHTML = list.map(k=>`<option value="${k}">${perName(k)}</option>`).join('');
+  $('#rPer').value = rk.per;
+  const k = rk.per, unit = rk.kind=='q'?'quarter':'month', {min,byAvg,byGirls,up} = ranking(k), open = today<finalOn(k);
+  $('#rNote').textContent = `Clubs with at least ${min} races in the ${unit} are ranked by average children per race.` + (open ? ` Results become final on ${dl(finalOn(k))}, after late reports are in.` : '');
+  if (!byAvg.length) { $('#rBody').innerHTML = `<section class="card"><h2>No club has reached ${min} races in ${perName(k)}${open?' yet':''}</h2><p class="sub">${min} races in a ${unit} puts a club on the board.</p></section>`; return; }
+  const w = byAvg[0], top = byAvg.slice(0,5), next = byAvg[5], gap = next ? Math.max(1, Math.ceil(top[4].avg-next.avg)) : 0;
+  const near = next && gap<=30 ? `<p class="near"><b>Close to the top 5:</b> ${esc(next.c)} needs ${gap} more ${gap==1?'child':'children'} per race to get in.</p>`
+    : byAvg.length<5 ? `<p class="near"><b>There is room on the board.</b> ${byAvg.length==1?'1 club':byAvg.length+' clubs'} reached ${min} races. Run ${min} races in a ${unit} and your club can be here too.</p>` : '';
+  const title = 'Club of the '+(rk.kind=='q'?'Quarter':'Month'), st6 = streaks(k), day = inside(k).sort((a,b)=>b.n-a.n || a.d.localeCompare(b.d))[0], gc = byGirls[0];
+  const badge = (i,h,b,p) => `<div class="badge"><i aria-hidden="true">${i}</i><h3>${h}</h3><b>${b}</b><p>${p}</p></div>`;
+  $('#rBody').innerHTML = `
+  <section class="card hero"><div>
+    <h2>${open?'Leading for '+title:title}, ${perName(k)}</h2>
+    <div class="nm">${esc(w.c)}</div><div>${esc(w.a)}${leaders(w)?' · Led by '+esc(leaders(w)):''}</div>
+    <div class="facts"><div><b>${fmt(Math.round(w.avg))}</b><span>children per race</span></div><div><b>${Math.round(w.gs)}%</b><span>girls</span></div><div><b>${w.r}</b><span>races</span></div></div>
+    <button class="pdf" id="picBtn">Share this picture</button><p id="picMsg" class="note" role="status"></p>
+  </div><canvas id="pic" width="1080" height="1080" role="img" aria-label="Picture for sharing: ${esc(title)}, ${perName(k)}, ${esc(w.c)}"></canvas></section>
+  <div class="two">
+    <section class="card"><h2>Top 5 clubs</h2><p class="sub">By average children per race</p>
+      <ol class="top5">${top.map((c,i)=>row(c,i,fmt(Math.round(c.avg)),'per race',`${Math.round(c.gs)}% girls · ${races(c.r)}`)).join('')}</ol>${near}</section>
+    <section class="card"><h2>Top 5 for girls' participation</h2><p class="sub">By girls' share of children at races</p>
+      <ol class="top5">${byGirls.slice(0,5).map((c,i)=>row(c,i,Math.round(c.gs)+'%','girls',`${fmt(Math.round(c.g/c.r))} girls per race · ${races(c.r)}`)).join('')}</ol></section>
+  </div>
+  <section class="card"><h2>Badges</h2><p class="sub">Any club can win these, big or small</p><div class="badges">
+    ${up ? badge('📈','Most improved',esc(up.c.c),`From ${Math.round(up.p.avg)} to ${Math.round(up.c.avg)} children per race since ${perName(prevPer(k))}`) : badge('📈','Most improved','Still open',`No ranked club grew its average since ${perName(prevPer(k))}`)}
+    ${gc ? badge('🌟',"Girls' Champion",esc(gc.c),`${Math.round(gc.gs)}% of its children were girls`) : ''}
+    ${day ? badge('🎉','Biggest race day',esc(day.c),`${fmt(day.n)} children on ${dl(day.d)}`) : ''}
+    ${st6.length ? badge('🔥','Never missed a month',st6.map(s=>esc(s.c)).join(', '),`A race every month for 6 months or more. Longest run: ${esc(st6[0].c)}, ${st6[0].n} months`) : ''}
+  </div></section>`;
+  $('#picBtn').onclick = sharePic;
+  drawPic({title: open?'Leading for '+title:title, per:perName(k), w});
+}
+let picJob = 0;
+async function drawPic({title, per, w}){
+  const job = ++picJob, im = new Image(); im.src = 'img/logo.png';
+  let logo = true; try { await im.decode(); } catch { logo = false; }
+  if (job!=picJob) return;
+  const c = $('#pic'), x = c.getContext('2d'), F = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const text = (t, y, size, weight, color, max=920) => { do { x.font = `${weight} ${size}px ${F}`; size -= 2; } while (x.measureText(t).width>max && size>24); x.fillStyle=color; x.fillText(t,540,y); };
+  const gr = x.createLinearGradient(0,0,1080,1080); gr.addColorStop(0,'#043d1b'); gr.addColorStop(1,'#0a8a3f'); x.fillStyle=gr; x.fillRect(0,0,1080,1080);
+  x.textAlign = 'center';
+  if (logo) { const h=120, wd=im.naturalWidth/im.naturalHeight*h; x.fillStyle='#fff'; x.beginPath(); x.roundRect(540-wd/2-28,64,wd+56,h+32,26); x.fill(); x.drawImage(im,540-wd/2,80,wd,h); }
+  text(title, 330, 64, 800, '#ffb21a'); text(per, 392, 40, 600, '#e4f3e9');
+  text(w.c, 548, 116, 800, '#fff'); text(w.a, 612, 42, 500, '#e4f3e9');
+  [[fmt(Math.round(w.avg)),'children per race'],[Math.round(w.gs)+'%','girls'],[String(w.r),'races']].forEach(([v,l],i) => {
+    const X = 80+i*313; x.fillStyle='#ffffff1f'; x.beginPath(); x.roundRect(X,680,294,180,24); x.fill();
+    x.fillStyle='#fff'; x.font=`800 80px ${F}`; x.fillText(v,X+147,775); x.font=`500 30px ${F}`; x.fillText(l,X+147,828); });
+  if (leaders(w)) text('Led by '+leaders(w), 940, 40, 700, '#ffb21a');
+  text('Well done to every volunteer and child who ran', 1010, 32, 500, '#e4f3e9');
+}
+async function sharePic(){
+  const msg = $('#picMsg'), name = 'BB-'+slug('club of the '+(rk.kind=='q'?'quarter':'month')+' '+rk.per)+'.png';
+  try {
+    const blob = await new Promise(ok => $('#pic').toBlob(ok, 'image/png')), file = new File([blob], name, {type:'image/png'});
+    if (dlOk) { await saveFile(name, await blob.arrayBuffer()); msg.textContent = 'Picture saved. You can now send it on WhatsApp.'; return; }
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file]}); msg.textContent = ''; return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 9999);
+    msg.textContent = 'Picture downloaded. You can now send it on WhatsApp.';
+  } catch (e) { msg.textContent = e && (e.name=='AbortError' || e.code=='declined') ? '' : 'Could not share it here. Press and hold the picture to save it, or take a screenshot.'; }
+}
+document.querySelectorAll('#rKind button').forEach(b => b.onclick = () => { rk.kind = b.dataset.k; rk.per = ''; drawRank(); });
+$('#rPer').onchange = e => { rk.per = e.target.value; drawRank(); };
+
+// ---- compare ----
+const cp = {mode:'area', A:'', B:'', per:'fy', by:'m', meas:'avg', table:false};
+const cKey = r => cp.mode=='area' ? r.a : clubKey(r);
+const cName = k => k.split('|').pop();
+const cFrom = () => cp.per=='all' ? M.first.slice(0,7) : cp.per=='fy' ? '2026-04' : addM(lastMonth,-2);
+function cOpts(){
+  const ks = [...new Set(R.map(cKey))].sort();
+  if (!ks.includes(cp.A)) cp.A = cp.mode=='area' ? (ks.includes('Gurgaon')?'Gurgaon':ks[0]) : ks.find(k=>k=='Gurgaon|Phase 1')||ks[0];
+  if (!ks.includes(cp.B) || cp.B==cp.A) cp.B = (cp.mode=='area' ? ks.find(k=>k=='Hisar'&&k!=cp.A) : ks.find(k=>k=='Hisar|Shiv Colony'&&k!=cp.A)) || ks.find(k=>k!=cp.A);
+  const opt = (k,off) => `<option value="${esc(k)}" ${k==off?'disabled':''}>${esc(cName(k))}</option>`;
+  const html = off => cp.mode=='area' ? ks.map(k=>opt(k,off)).join('') : areas.map(a=>`<optgroup label="${esc(a)}">${ks.filter(k=>k.startsWith(a+'|')).map(k=>opt(k,off)).join('')}</optgroup>`).join('');
+  $('#cA').innerHTML = html(cp.B); $('#cB').innerHTML = html(cp.A); $('#cA').value = cp.A; $('#cB').value = cp.B;
+}
+function drawCmp(){
+  cOpts(); press('#cMode', cp.mode); press('#cPer', cp.per);
+  if (cp.per=='3m') cp.by = 'm';
+  const ks = [cp.A, cp.B], rs = R.filter(r => r.d.slice(0,7)>=cFrom()), sets = ks.map(k => rs.filter(r => cKey(r)==k));
+  const tot = sets.map(s => s.length ? group(s, ()=>1).get(1) : null);
+  const buckets = []; for (let m=cFrom(); m<=lastMonth; m=addM(m,1)) { const b=cp.by=='q'?qOf(m):m; if (buckets.at(-1)!=b) buckets.push(b); }
+  const bOf = r => cp.by=='q' ? qOf(r.d.slice(0,7)) : r.d.slice(0,7);
+  const series = sets.map(s => group(s, bOf)), best = sets.map(s => [...group(s, r=>r.d.slice(0,7)).entries()].sort((a,b)=>b[1].avg-a[1].avg)[0]);
+  const F = [['Average children per race', t=>Math.round(t.avg), 'more children per race'], ['Total children', t=>t.n, 'more children in total'], ['Races', t=>t.r, 'more races'],
+    ["Girls' share", t=>Math.round(t.gs), "a higher girls' share", '%'], ['Leaders per race', t=>Math.round(t.l/t.r), 'more leaders at each race']];
+  if (cp.mode=='area') F.push(['Clubs reporting', (t,i)=>new Set(sets[i].map(r=>r.c)).size, 'more clubs taking part']);
+  const wins = [[],[]];
+  const body = F.map(([l,f,say,u='']) => { const v = tot.map((t,i)=>t?f(t,i):null), w = v[0]===null||v[1]===null||v[0]==v[1] ? -1 : v[0]>v[1]?0:1; if (w>=0) wins[w].push(say);
+    return `<tr><td>${l}</td>${v.map((x,i)=>`<td class="${w==i?'win':''}">${x===null?'–':fmt(x)+u}${w==i?'<span class="sr"> (higher)</span>':''}</td>`).join('')}</tr>`; }).join('')
+    + `<tr><td>Best month<small>by average</small></td>${best.map(b=>`<td>${b?`${ml(b[0])}<small>${fmt(Math.round(b[1].avg))} children per race</small>`:'–'}</td>`).join('')}</tr>`;
+  const join = a => a.length<2 ? a[0] : a.slice(0,-1).join(', ')+' and '+a.at(-1);
+  const shine = ks.map((k,i) => !tot[i] ? `<li><b>${esc(cName(k))}</b> has no races reported in this period.</li>` : wins[i].length ? `<li><b>${esc(cName(k))}</b> has ${join(wins[i])}.</li>`
+    : `<li><b>${esc(cName(k))}</b> had its best month in ${ml(best[i][0])}, with ${fmt(Math.round(best[i][1].avg))} children per race.</li>`).join('');
+  const val = o => !o ? 0 : cp.meas=='avg' ? Math.round(o.avg) : o.n, all = series.map(s => buckets.map(b => val(s.get(b)))), mx = Math.max(1,...all.flat());
+  const step = [5,10,25,50,100,250,500,1000,2500,5000].find(s => mx/s<=4) || 10000, hi = Math.ceil(mx/step)*step;
+  const bl = b => cp.by=='q' ? perName(b).slice(0,-5).replace(' to ','–') : MON[+b.slice(5)-1], yr = (b,i) => !i || b.slice(0,4)!=buckets[i-1].slice(0,4) ? '<br>'+b.slice(0,4) : '';
+  const tips = b => `<b>${perName(b)}</b><br>` + ks.map((k,i)=>{const o=series[i].get(b); return esc(cName(k))+': '+(o?`${fmt(Math.round(o.avg))} per race, ${fmt(o.n)} in total, ${races(o.r)}`:'no race reported');}).join('<br>');
+  const chart = cp.table ? `<div class="scroll"><table><tr><th>${cp.by=='q'?'Quarter':'Month'}</th>${ks.map(k=>`<th class=n>${esc(cName(k))}</th>`).join('')}</tr>${buckets.map((b,j)=>`<tr><td>${perName(b)}</td>${all.map((a,i)=>`<td class=n>${series[i].get(b)?fmt(a[j]):'–'}</td>`).join('')}</tr>`).join('')}</table></div>`
+    : `<div class="cmp">${Array.from({length:hi/step},(_,i)=>(i+1)*step).map(v=>`<div class="gl" style="bottom:${v/hi*100}%"><span>${fmt(v)}</span></div>`).join('')}${buckets.map((b,j)=>`<div class="pair" data-tip="${esc(tips(b))}">${all.map((a,i)=>`<div class="${i?'kb':'ka'}" style="height:${a[j]/hi*100}%">${a[j] && a.indexOf(Math.max(...a))==j?`<em>${fmt(a[j])}</em>`:''}</div>`).join('')}</div>`).join('')}</div>
+      <div class="xl cmpx">${buckets.map((b,i)=>`<span>${bl(b)}${yr(b,i)}</span>`).join('')}</div>`;
+  $('#cBody').innerHTML = `
+  <section class="card"><h2>${esc(cName(cp.A))} and ${esc(cName(cp.B))}, side by side</h2><p class="sub">${perName(cFrom())} to ${perName(lastMonth)}</p>
+    <table class="vs"><tr><th><span class="sr">Measure</span></th>${ks.map((k,i)=>`<th><i class="${i?'kb':'ka'}"></i>${esc(cName(k))}</th>`).join('')}</tr>${body}</table>
+    <ul class="shine">${shine}</ul></section>
+  <section class="card"><button class="toggle" id="cTbl">${cp.table?'Show chart':'Show table'}</button><h2>${cp.meas=='avg'?'Average children per race':'Total children'}, by ${cp.by=='q'?'quarter':'month'}</h2><p class="sub">A gap means no race was reported</p>
+    <div class="chead"><div class="legend">${ks.map((k,i)=>`<span><i class="${i?'kb':'ka'}"></i>${esc(cName(k))}</span>`).join('')}</div>
+      <div class="chips"><button data-s="meas" data-v="avg">Average</button><button data-s="meas" data-v="n">Total</button><button data-s="by" data-v="m">Monthly</button><button data-s="by" data-v="q" ${cp.per=='3m'?'hidden':''}>Quarterly</button></div></div>
+    ${chart}</section>`;
+  document.querySelectorAll('#cBody [data-s]').forEach(b => { const {s,v} = b.dataset; b.setAttribute('aria-pressed', cp[s]==v); b.onclick = () => { cp[s]=v; drawCmp(); }; });
+  $('#cTbl').onclick = () => { cp.table = !cp.table; drawCmp(); };
+}
+document.querySelectorAll('#cMode button').forEach(b => b.onclick = () => { cp.mode=b.dataset.k; drawCmp(); });
+document.querySelectorAll('#cPer button').forEach(b => b.onclick = () => { cp.per=b.dataset.k; drawCmp(); });
+$('#cA').onchange = e => { cp.A = e.target.value; drawCmp(); };
+$('#cB').onchange = e => { cp.B = e.target.value; drawCmp(); };
+drawRank(); drawCmp(); showTab(location.hash.slice(1));
 clubOpts(); draw();
 if (window.self !== window.top) {
   document.body.classList.add('embed');
