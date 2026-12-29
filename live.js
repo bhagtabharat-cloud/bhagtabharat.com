@@ -32,8 +32,10 @@ const HOME={'Noida Stadium':'Noida','FNG Road':'Noida','Sector 63':'Noida','Gand
 const title=s=>s.split(/\s+/).filter(Boolean).map(w=>/^(and|or)$/i.test(w)?w.toLowerCase():w[0].toUpperCase()+w.slice(1).toLowerCase()).join(' ');
 const normArea=a=>{a=String(a??'').trim();return AREA[a.toLowerCase()]||a.replace('Old Gurgaon','Gurgaon').replace('New Gurgaon','Gurgaon')};
 const normClub=c=>{const s=String(c??'').trim().toLowerCase();for(const[rx,n]of CLUB)if(rx.test(s))return n;return title(String(c??''))||'Unknown'};
+const FIRST=new Set(['Rehan','Manish','Karan','Sumit','Sunit','Love','Vijay','Salman','Chandan','Sajid','Raja','Rajeev','Rajiv','Shivam','Arun','Riya','Priya']);
 const normOwner=o=>{o=String(o??'').replace(/\uFEFF/g,'').trim().replace(/^(mr|mrs|ms)\.?\s+/i,'')
- .replace('Dharmender','Dharmendra').replace('Khasyap','Kashyap').replace('Parkash','Prakash').replace('Pream','Prem');return title(o)||'Unknown'};
+ .replace('Dharmender','Dharmendra').replace('Khasyap','Kashyap').replace('Parkash','Prakash').replace('Pream','Prem');o=title(o)||'Unknown';
+ const t=o.split(' ');return t.length>1&&t.every(w=>FIRST.has(w))?t.join(' and '):o};   // two first names typed without "and"
 function races(values){
  const h=values[0].map(x=>String(x).trim().toLowerCase()),col=p=>h.findIndex(x=>x.startsWith(p));
  const I={ts:col('timestamp'),date:col('date'),area:col('area'),club:col('club'),type:col('race type'),owner:col('owner'),tot:col('total participants'),boys:col('boys'),girls:col('girls'),lead:col('total leaders')};
@@ -72,6 +74,17 @@ function build(B,R,H,K){
    if(st==='completed')gn.push([lab,club,t,num(r['Actual Attendance']),iso(d)])}
   gn.sort((a,b)=>a[4]<b[4]?-1:1);B.GN=gn.map(x=>x.slice(0,4));B.GN_NEXT=nx}
 }
+
+// ---- public live read: the Team Hub's Google script sends only race columns (no comments, phones or emails) ----
+// Resolves to {races,meta} or rejects; the page then keeps showing the saved copy in races-data.js.
+window.bbLiveRaces=async function(){
+ if(!window.BB_API)throw new Error('no api');
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+ try{const r=await fetch(window.BB_API+'?data=races',{signal:c.signal,cache:'no-store'}),j=await r.json();
+  if(!j.ok||!Array.isArray(j.result?.values))throw new Error('bad answer');
+  const p=races(j.result.values),saved=(window.RACES||[]).length;
+  if(!p.races.length||p.races.length<saved/2)throw new Error('looks incomplete');   // half-empty sheet or renamed columns: keep the saved copy
+  return p}finally{clearTimeout(t)}};
 
 window.bbLive=async function(boot){
  let done=false;const go=src=>{if(done)return;done=true;window.BB_SOURCE=src;if(src!=='live')build(window.BB_DATA,window.RACES||null,null,null);boot()};

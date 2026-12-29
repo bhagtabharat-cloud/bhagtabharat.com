@@ -75,7 +75,8 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
 .tabs{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
 .tabs button{font:inherit;font-weight:700;border:1px solid #ffffff66;background:none;color:#fff;padding:0 18px;min-height:44px;border-radius:999px;cursor:pointer}
 .tabs button[aria-selected=true]{background:#fff;color:#05612b;border-color:#fff}
-.tabs+*{margin-top:0}.top{padding-bottom:32px}
+.live{margin:12px 0 0;font-size:13px;color:#e4f3e9;min-height:1.5em}
+.top{padding-bottom:32px}
 .chips.l{margin-left:0}.filters .chips button{min-height:40px}
 .note{margin:10px 2px 0;color:var(--mute);font-size:13px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:22px;align-items:center;margin-top:16px}
@@ -116,7 +117,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-o
   <button role="tab" id="t-overview" aria-controls="v-overview">Overview</button>
   <button role="tab" id="t-rankings" aria-controls="v-rankings">Rankings</button>
   <button role="tab" id="t-compare" aria-controls="v-compare">Compare</button>
-</div></div>
+</div><p class="live" id="live" role="status"></p></div>
 <main>
 <div id="v-overview" role="tabpanel" aria-labelledby="t-overview">
   <div class="filters">
@@ -180,17 +181,18 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-o
 </main>
 <div id="tip" role="tooltip"></div>
 <script src="races-data.js"></script>
+<script src="app/config.js"></script>
+<script src="live.js"></script>
 <script>
 // Link to the Google Form captains fill after each race. Paste the form's "Send" link here.
 const FORM_URL = 'app/#race';
 try{ if(window.parent!==window && window.parent.BB_SOURCE==='live' && window.parent.RACES){ window.RACES=window.parent.RACES; window.META=window.parent.META; } }catch(e){}
-const R = window.RACES, M = window.META;
+let R, M, lastMonth, areas;
 const $ = s => document.querySelector(s);
 const fmt = n => n.toLocaleString('en-IN');
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const ml = k => MON[+k.slice(5,7)-1] + ' ' + k.slice(2,4);
 const dl = d => +d.slice(8) + ' ' + MON[+d.slice(5,7)-1] + ' ' + d.slice(2,4);
-const lastMonth = M.last.slice(0,7);
 const curMonth = new Date().toISOString().slice(0,7);
 const addM = (k,n) => { let y=+k.slice(0,4), m=+k.slice(5,7)-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+String(m+1).padStart(2,'0'); };
 const st = {area:'', club:'', per:'fy', sort:'n', dir:-1, table:false, cf:'', ct:''};
@@ -199,8 +201,18 @@ const today = new Date().toLocaleDateString('en-CA');
 const fb = $('#formBtn');
 if (FORM_URL) { fb.href = FORM_URL; fb.textContent = '＋ Report a race'; } else { fb.classList.add('off'); fb.textContent = 'Race report form: link coming'; }
 
-const areas = [...new Set(R.map(r=>r.a))].sort();
-$('#fArea').innerHTML = '<option value="">All areas</option>' + areas.map(a=>`<option>${a}</option>`).join('');
+// Text typed in the form is cleaned before it goes on the page.
+const tidy = t => String(t).replace(/[<>"`]/g, '');
+function setData(races, meta){
+  R = races.map(r => ({...r, a:tidy(r.a), c:tidy(r.c), t:tidy(r.t), o:tidy(r.o)})); M = meta;
+  lastMonth = M.last.slice(0,7);
+  areas = [...new Set(R.map(r=>r.a))].sort();
+  if (!areas.includes(st.area)) st.area = '';
+  if (!R.some(r => r.c==st.club && (!st.area||r.a==st.area))) st.club = '';
+  $('#fArea').innerHTML = '<option value="">All areas</option>' + areas.map(a=>`<option>${a}</option>`).join('');
+  $('#fArea').value = st.area;
+}
+setData(window.RACES, window.META);
 function clubOpts(){
   const cs = [...new Set(R.filter(r=>!st.area||r.a==st.area).map(r=>r.c))].sort();
   $('#fClub').innerHTML = '<option value="">All clubs</option>' + cs.map(c=>`<option>${c}</option>`).join('');
@@ -298,7 +310,7 @@ function draw(){
   $('#recent').innerHTML = `<tr><th>Date</th><th>Club</th><th>Area</th><th>Type</th><th class=n>Children</th><th class=n>Boys</th><th class=n>Girls</th><th class=n>Leaders</th><th>Reported by</th></tr>` +
     rec.map(r=>`<tr><td>${dl(r.d)}</td><td>${r.c}</td><td>${r.a}</td><td>${r.t}</td><td class=n><b>${r.n}</b></td><td class=n>${r.b}</td><td class=n>${r.g}</td><td class=n>${r.l||'–'}</td><td>${r.o}</td></tr>`).join('');
 }
-$('#foot').innerHTML = `Data from the captains' race report form: ${M.races} races from ${dl(M.first)} to ${dl(M.last)}, updated ${dl(M.updated)}. ${M.dups} duplicate submissions were removed and club names were tidied (for example "Noida steduim" counts as Noida Stadium). “Not yet” means no race has been reported for that club in ${ml(lastMonth)} so far.`;
+function drawFoot(){ $('#foot').innerHTML = `Data from the captains' race report form: ${M.races} races from ${dl(M.first)} to ${dl(M.last)}, ${M.live ? 'read live from the race sheet' : 'saved on '+dl(M.updated)}. ${M.dups} duplicate submissions were removed and club names were tidied (for example "Noida steduim" counts as Noida Stadium). “Not yet” means no race has been reported for that club in ${ml(lastMonth)} so far.`; }
 
 // ---- PDF export of the current filter ----
 const LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
@@ -608,7 +620,28 @@ document.querySelectorAll('#cPer button').forEach(b => b.onclick = () => { cp.pe
 $('#cA').onchange = e => { cp.A = e.target.value; drawCmp(); };
 $('#cB').onchange = e => { cp.B = e.target.value; drawCmp(); };
 drawRank(); drawCmp(); showTab(location.hash.slice(1));
-clubOpts(); draw();
+clubOpts(); draw(); drawFoot();
+
+// ---- live numbers: saved copy first, then the race sheet itself ----
+const say = t => $('#live').textContent = t;
+const savedOn = M.updated, fromParent = !!M.live;
+let checkedAt = 0, checking = false;
+async function refreshLive(){
+  if (checking) return;
+  checking = true; if (!checkedAt) say('Checking the race sheet for the latest numbers…');
+  try {
+    const p = await bbLiveRaces(), before = JSON.stringify(R);
+    const y = scrollY; setData(p.races, p.meta);
+    if (JSON.stringify(R) != before) { clubOpts(); draw(); drawRank(); drawCmp(); scrollTo(0, y); }
+    drawFoot(); checkedAt = Date.now();
+    say('● Live from the race sheet, checked at ' + new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}));
+  } catch {
+    if (!checkedAt) say(fromParent ? '● Live from the race sheet' : `Showing the copy saved on ${dl(savedOn)}. The live sheet could not be reached just now.`);
+  } finally { checking = false; }
+}
+refreshLive();
+// Coming back to a page left open checks again, at most once a minute.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now()-checkedAt > 60000) refreshLive(); });
 if (window.self !== window.top) {
   document.body.classList.add('embed');
   const post = () => parent.postMessage({bbRacesHeight: document.documentElement.scrollHeight}, '*');
