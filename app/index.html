@@ -34,6 +34,7 @@ pre,.scroll{overflow-x:auto}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script src="config.js"></script>
 <script src="bb-backend.js"></script>
+<script src="place.js"></script>
 <style>#evToggle,body.leader #nav a:not([href="#scan"]):not([href="#race"]):not([href="#plan"]),body.leader .rcAdm,body:not(.leader) #rcEvL,body.leader #stats,body.leader #stats+.box{display:none!important}</style>
 <style>.apprN{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:#f07d16;color:#fff;font-size:12px;line-height:20px;text-align:center;margin-left:4px}.apprN[hidden]{display:none}</style>
 </head>
@@ -119,8 +120,8 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
         <label><input type="checkbox" value="Under 14">Under 14</label><label><input type="checkbox" value="Under 16">Under 16</label><label><input type="checkbox" value="Open">Open</label></fieldset>
       <label id="evTopicL" class="hide">What will the session be?<select id="evTopic"><option>Running practice</option><option>Fitness and games</option><option>Health and hygiene talk</option><option>Life skills talk</option><option>Sports day practice</option><option value="__other">Other (type it)</option></select></label>
       <label id="evTopicOL" class="hide">Session about<input id="evTopicO" maxlength="80" placeholder="e.g. Yoga with a coach"></label>
-      <label class="evFull">Place / address (optional)<input id="evAddr" maxlength="200" placeholder="e.g. Govt school ground, near the water tank"></label>
-      <div class="evFull"><label>GPS location<span class="row" style="gap:8px;flex-wrap:nowrap"><input id="evGps" style="min-width:0;flex:1" placeholder="Paste a Google Maps link or 28.47, 77.53"><button type="button" id="evHere" style="white-space:nowrap">Use my location</button></span></label><p id="evGpsOut" class="mute" style="margin:4px 0 0;font-size:13px"></p></div>
+      <label class="evFull">Place / address (optional)<input id="evAddr" maxlength="200" autocomplete="off" placeholder="Type the ground, park or school name"></label>
+      <div class="evFull"><label>GPS location<span class="row" style="gap:8px;flex-wrap:nowrap"><input id="evGps" style="min-width:0;flex:1" autocomplete="off" placeholder="Fills in from the address"><button type="button" id="evHere" style="white-space:nowrap">Use my location</button></span></label><p id="evGpsOut" class="mute" style="margin:4px 0 0;font-size:13px"></p></div>
       <button class="ind" type="submit">Create event</button>
       <p id="evErr" role="alert" style="margin:0;grid-column:1/-1;color:var(--err);font-weight:600"></p>
     </form>
@@ -448,8 +449,7 @@ const AREAS={'Greater Noida':['Sunder Colony, Kasna','Modi Nagar, Kasna','Nat Ma
  'Amroha UP':['Amroha'],'Rajasthan':['Viratnagar'],'Ramgarh Nainital':['Talla Ramgarh','Satbunga Chipa','Nathuakhan']};
 let venues=new Map();
 const NEWV='__new';
-const gps=t=>{t=String(t||'');let m=t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||t.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i)||t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/^\s*(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)\s*$/);
-  if(!m)return null;const lat=+m[1],lng=+m[2];return Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng}:null};
+const gps=window.bbPlace.gps;
 const mapUrl=v=>v.lat!=null?`https://www.google.com/maps?q=${v.lat},${v.lng}`:'';
 const vid=(a,n)=>slug(a+'-'+n);
 function venueList(a){const saved=[...venues.values()].filter(v=>v.area===a&&v.active!==false&&mineV(v.name)).map(v=>v.name);return [...new Set(saved)]}
@@ -460,21 +460,24 @@ function fillVenues(){const a=$('#evArea').value,s=$('#evVenueSel'),cur=s.value;
   if([...s.options].some(o=>o.value===cur))s.value=cur;showVenue()}
 function showVenue(){const a=$('#evArea').value,n=$('#evVenueSel').value,isNew=n===NEWV,v=isNew?null:venues.get(vid(a,n));
   $('#evNameL').classList.toggle('hide',!isNew);
-  $('#evAddr').value=v?.address||'';$('#evGps').value=v?.lat!=null?`${v.lat}, ${v.lng}`:'';gpsNote()}
-function gpsNote(){const g=gps($('#evGps').value),o=$('#evGpsOut');
-  o.innerHTML=g?`Location: <a href="${mapUrl(g)}" target="_blank" rel="noopener">${g.lat.toFixed(5)}, ${g.lng.toFixed(5)} · open in Google Maps</a>`:$('#evGps').value.trim()?'That doesn’t look like a location. In Google Maps, long-press the spot, then copy the numbers or the share link.':'Tip: in Google Maps, long-press the venue and copy the numbers that appear, or share the place and paste the link.'}
+  const k=a+'|'+n,blank=!$('#evAddr').value&&!$('#evGps').value;if(k===placeFor&&(!blank||document.activeElement===$('#evAddr')))return;placeFor=k;
+  const e=isNew?null:events.find(x=>x.venue===n&&x.status!=='rejected'&&(x.address||x.lat!=null));   // the club's last place, so it needn't be typed again
+  const from=v?.address||v?.lat!=null?v:e;place.set(from?.address,from?.lat,from?.lng)}
+let placeFor='';
+const place=window.bbPlace({addr:$('#evAddr'),gps:$('#evGps'),out:$('#evGpsOut'),call:window.bbCall,area:()=>$('#evArea').value});
 $('#evArea').addEventListener('change',()=>{store('bbArea',$('#evArea').value);fillVenues()});
 $('#evVenueSel').addEventListener('change',showVenue);
-$('#evGps').addEventListener('input',gpsNote);
 /* activity form: race categories for Sunday races, a topic for sessions, GPS from the phone */
 const CATS=['Under 8','Under 10','Under 12','Under 14','Under 16','Open'];
 function evKind(){const race=$('#evType').value==='race';$('#evCats').classList.toggle('hide',!race);$('#evTopicL').classList.toggle('hide',race);$('#evTopicOL').classList.toggle('hide',race||$('#evTopic').value!=='__other')}
 $('#evType').addEventListener('change',evKind);$('#evTopic').addEventListener('change',evKind);
 const evCatsVal=()=>[...$('#evCats').querySelectorAll('input:checked')].map(i=>i.value);
 const evTopicVal=()=>$('#evType').value==='race'?'':($('#evTopic').value==='__other'?$('#evTopicO').value.trim():$('#evTopic').value);
-$('#evHere').addEventListener('click',()=>{const o=$('#evGpsOut');if(!navigator.geolocation){o.textContent='This phone can’t share its location here. Paste a Google Maps link instead.';return}
-  o.textContent='Finding your location…';navigator.geolocation.getCurrentPosition(p=>{$('#evGps').value=`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`;gpsNote()},
-    e=>{o.textContent=e.code===1?'Location blocked. Allow location for this site, or paste a Google Maps link.':'Couldn’t get your location. Paste a Google Maps link instead.'},{enableHighAccuracy:true,timeout:15000})});
+$('#evHere').addEventListener('click',()=>window.bbPlace.here(place,$('#evGpsOut')));
+/* Sundays start as a race, other days as a session, until the person picks the activity */
+let kindPicked=false;$('#evType').addEventListener('change',()=>{kindPicked=true});
+function kindFromDate(){const d=$('#evDate').value;if(d&&!kindPicked)$('#evType').value=new Date(d+'T12:00').getDay()===0?'race':'session';evKind()}
+$('#evDate').addEventListener('change',kindFromDate);
 setTimeout(evKind);
 
 fillAreas();
@@ -483,7 +486,7 @@ $('#evNew').addEventListener('submit',async e=>{e.preventDefault();const em=$('#
   const date=$('#evDate').value,type=$('#evType').value,area=$('#evArea').value,sel=$('#evVenueSel').value,venue=(sel===NEWV?$('#evVenue').value:sel).trim();
   if(!date||!venue){em.textContent='Pick a venue, or type the new venue’s name.';return}
   const address=$('#evAddr').value.trim(),g=gps($('#evGps').value);
-  if($('#evGps').value.trim()&&!g){em.textContent='The GPS location isn’t readable. Paste a Google Maps link or numbers like 28.47, 77.53.';return}
+  if($('#evGps').value.trim()&&!g){em.textContent='The GPS location isn’t readable. Use numbers like 28.47, 77.53, or clear it.';return}
   const id=`${date}-${type}-${slug(venue)}`;
   try{const old=venues.get(vid(area,venue));
     if(canAdmin&&(!old||old.address!==address||(g&&(old.lat!==g.lat||old.lng!==g.lng))))await db.doc('venues/'+vid(area,venue)).set({area,name:venue,address,lat:g?g.lat:(old?.lat??null),lng:g?g.lng:(old?.lng??null),updatedAt:Date.now(),updatedBy:me||''});
@@ -824,11 +827,11 @@ async function driveSync(){
   try{me=await user?.id?.()??null}catch{}
   try{canAdmin=(await user?.canEdit?.())??false}catch{}
   document.body.classList.toggle('leader',!canAdmin);if(canAdmin)$('#planSub').textContent='Add a Sunday race or session for any club. Activities you add are approved straight away. Club captains’ activities wait for you in Approvals.';{const ph=$('#planHere');ph.append($('#evNew'),$('#upBox'));$('#evNew').classList.remove('hide')}route();
-  if(!canAdmin){try{myClubs=(await user?.clubs?.())||[]}catch{};$('#evDate').value=today();$('#evDate').min=today();$('#evDate').max=plusDays(60);$('#evNew button[type=submit]').textContent='Save activity';$('#evType').value=new Date().getDay()===0?'race':'session';fillAreas()}
+  if(!canAdmin){try{myClubs=(await user?.clubs?.())||[]}catch{};$('#evDate').value=today();$('#evDate').min=today();$('#evDate').max=plusDays(60);$('#evNew button[type=submit]').textContent='Save activity';kindFromDate();fillAreas()}
   $('#pForm').classList.toggle('hide',!canAdmin);$('#pEditor').classList.toggle('hide',!canAdmin);$('#pReadOnly').classList.toggle('hide',canAdmin);
   let gotP=false,gotE=false;const ready=()=>{if(gotP&&gotE){clearTimeout(tmo);status(`Connected · ${people.size} people registered`)}};
   db.collection('people').onSnapshot(s=>{people=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(!s.metadata.fromCache){gotP=true;ready()}renderPeople();renderCards();renderHits();renderRace();queueSync()},e=>{clearTimeout(tmo);status('Couldn’t load the people list. Reload to try again.')});
-  let firstEv=true;db.collection('events').onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));if(firstEv&&!canAdmin&&!location.hash){firstEv=false;route()}if(!s.metadata.fromCache){gotE=true;ready()}renderEvents();renderRace();queueSync()},e=>{clearTimeout(tmo);status('Couldn’t load events. Reload to try again.')});
+  let firstEv=true;db.collection('events').onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));if(firstEv&&!canAdmin&&!location.hash){firstEv=false;route()}if(!s.metadata.fromCache){gotE=true;ready()}showVenue();renderEvents();renderRace();queueSync()},e=>{clearTimeout(tmo);status('Couldn’t load events. Reload to try again.')});
   db.collection('venues').onSnapshot(s=>{venues=new Map(s.docs.map(d=>[d.id,d.data()]));if(canAdmin)renderPeople();fillAreas();if(!$('#v-race').classList.contains('hide'))renderRace();queueSync()},()=>{});
   db.collection('races').onSnapshot(s=>{races=new Map(s.docs.map(d=>[d.id,d.data()]));renderRaceList();queueSync()},()=>{});
   db.collection('approvals').onSnapshot(s=>{appr=new Map(s.docs.map(d=>[d.id,d.data()]));renderRaceList();queueSync()},()=>{});

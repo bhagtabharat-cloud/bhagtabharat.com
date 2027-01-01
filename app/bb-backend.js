@@ -2,12 +2,16 @@
    Provides the same small API the app used on Claude (db, user, downloads, mcp). */
 (function(){
 const API=window.BB_API,TK='bb_qr_token',EM='bb_qr_email';
-let token=localStorage.getItem(TK),meInfo=null,signedIn=null;
+let token=localStorage.getItem(TK),meInfo=null,signedIn=null,waiting=null;
+const OPEN={requestCode:1,verifyCode:1,captainSignIn:1};   // the only calls that work before signing in
 async function call(action,body){
   if(!API||/PASTE_/.test(API))throw Object.assign(new Error('The app isn’t connected to the Drive sheet yet.'),{code:'not_set_up'});
+  // Anything else waits for the sign-in, so a late "please sign in" reply can't wipe what someone is typing.
+  if(!token&&!OPEN[action]){if(meInfo)throw Object.assign(new Error('Please sign in again.'),{code:'signed_out'});await ensureMe()}
+  const used=token;
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...body}),redirect:'follow'});
   const j=await r.json();
-  if(!j.ok){if(j.code==='signed_out'){localStorage.removeItem(TK);token=null;showLogin('You were signed out. Please sign in again.')}
+  if(!j.ok){if(j.code==='signed_out'&&used&&used===token){localStorage.removeItem(TK);token=null;showLogin('You were signed out. Please sign in again.')}
     throw Object.assign(new Error(j.message||j.code),{code:j.code})}
   return j.result}
 window.bbCall=call;
@@ -57,7 +61,8 @@ function showLogin(msg){
 async function ensureMe(){
   if(meInfo)return meInfo;
   if(token){try{meInfo=await call('me',{});return meInfo}catch(x){if(x.code!=='signed_out'&&x.code!=='blocked')throw x}}
-  await new Promise(r=>{signedIn=r;if(!document.getElementById('bbLogin'))showLogin()});
+  waiting=waiting||new Promise(r=>{signedIn=()=>{waiting=null;r()};if(!document.getElementById('bbLogin'))showLogin()});
+  await waiting;
   return meInfo}
 function whoLine(){const main=document.querySelector('main');if(!main||document.getElementById('bbWho'))return;
   const p=el(`<p id="bbWho" class="mute">Signed in as <b></b>${meInfo.admin?' (admin)':' (club captain'+(meInfo.clubs&&meInfo.clubs.length?': '+meInfo.clubs.map(c=>c.replace(/[<>&]/g,'')).join(', '):'')+')'} · <button type="button">Sign out</button></p>`);p.querySelector('b').textContent=meInfo.email;

@@ -63,6 +63,16 @@ button:disabled{opacity:.55}
 #msg{margin:auto 0;text-align:center;padding:24px 8px;display:grid;gap:14px;justify-items:center}
 #msg h2{font-size:28px}
 
+/* plan activity */
+#toPlan{margin:0 16px 22px;background:#fff;border:2px solid var(--g);color:var(--gd)}
+#plan{gap:16px}#plan form{display:grid;gap:16px}#plan h1{font-size:30px;font-weight:800}
+#plan .two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+#plan fieldset{border:2px solid var(--line);border-radius:14px;margin:0;padding:6px 14px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px}
+#plan legend{font-weight:700;padding:0 4px}
+#plan fieldset label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}#plan input[type=checkbox]{width:24px;min-height:24px;height:24px;accent-color:var(--g);flex:none}
+#here{background:#fff;border:2px solid var(--line);width:100%}
+#pErr{color:var(--err);font-weight:700}#pErr:empty{display:none}#back{background:none;color:var(--gd);text-decoration:underline;justify-self:center}
+
 /* result: fills the screen so it can be read at arm's length */
 #pop{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#fff;padding:24px;border-radius:0;width:100%;font-weight:400}
 #pop.ok{background:var(--g)}#pop.warn{background:var(--y);color:#241600}#pop.err{background:var(--err)}#pop.busy{background:var(--gd)}
@@ -104,6 +114,26 @@ button:disabled{opacity:.55}
     <div id="hits" aria-live="polite"></div>
   </div>
   <div class="body" id="msgBox"><div id="msg" role="status"><h2 id="mTitle">Loading…</h2><p id="mText"></p><button id="mTry" class="main" type="button" hidden>Try again</button></div></div>
+  <button id="toPlan" type="button" hidden>Plan activity</button>
+  <section id="plan" class="body" hidden>
+    <h1>Plan activity</h1>
+    <form novalidate>
+      <div class="two"><label>Date<input id="pDate" type="date"></label><label>Reporting time<input id="pTime" type="time"></label></div>
+      <label>Activity<select id="pType"><option value="race">Sunday race</option><option value="session">Session</option></select></label>
+      <label>Club<select id="pClub"></select></label>
+      <fieldset id="pCats"><legend>Race categories</legend>
+        <label><input type="checkbox" value="Under 8">Under 8</label><label><input type="checkbox" value="Under 10">Under 10</label><label><input type="checkbox" value="Under 12">Under 12</label>
+        <label><input type="checkbox" value="Under 14">Under 14</label><label><input type="checkbox" value="Under 16">Under 16</label><label><input type="checkbox" value="Open">Open</label></fieldset>
+      <label id="pTopicL">What will the session be?<select id="pTopic"><option>Running practice</option><option>Fitness and games</option><option>Health and hygiene talk</option><option>Life skills talk</option><option>Sports day practice</option><option value="__other">Other (type it)</option></select></label>
+      <label id="pTopicOL">Session about<input id="pTopicO" maxlength="80"></label>
+      <label>Place / address (optional)<input id="pAddr" maxlength="200" autocomplete="off" placeholder="Type the ground, park or school"></label>
+      <div><label>GPS location<input id="pGps" autocomplete="off" placeholder="Fills in from the address"></label><p id="pGpsOut" class="note" style="margin:6px 0 10px"></p></div>
+      <button id="here" type="button">Use my location</button>
+      <p id="pErr" role="alert"></p>
+      <button id="pGo" class="main" type="submit">Save activity</button>
+      <button id="back" type="button">Back</button>
+    </form>
+  </section>
 </main>
 
 <button id="pop" type="button" aria-live="assertive" hidden>
@@ -112,6 +142,7 @@ button:disabled{opacity:.55}
 </button>
 
 <script src="../app/config.js"></script>
+<script src="../app/place.js"></script>
 <script src="../app/jsQR.js" defer></script>
 <script src="app.js"></script>
 </body>

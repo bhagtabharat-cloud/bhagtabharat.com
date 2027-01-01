@@ -1,4 +1,4 @@
-/* Bhagta Bharat captain app: sign in and mark attendance, nothing else.
+/* Bhagta Bharat captain app: sign in, mark attendance and plan activities, nothing else.
    Uses the same Apps Script service as Team Hub (/app/), so every check-in lands in the
    same Google Sheet. Team Hub uses the same email and PIN, but each keeps its own sign-in. */
 {
@@ -10,19 +10,19 @@ let token=load(TK),me=null,events=[],cur=null,busy=false;
 
 /* ---------- server ---------- */
 async function call(action,body={}){
-  let j;
+  let j;const used=token;
   try{
     const r=await fetch(window.BB_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...body}),redirect:'follow'});
     j=await r.json();
   }catch{throw Object.assign(new Error('No connection. Check your internet and try again.'),{code:'offline'})}
   if(j.ok)return j.result;
-  if(j.code==='signed_out'||j.code==='blocked'){save(TK,null);token=null;me=null;showLogin(j.code==='blocked'?j.message:'Please sign in again.')}
+  if((j.code==='signed_out'||j.code==='blocked')&&used&&used===token){save(TK,null);token=null;me=null;showLogin(j.code==='blocked'?j.message:'Please sign in again.')}
   throw Object.assign(new Error(j.message||'Something went wrong. Try again.'),{code:j.code});
 }
 
 /* ---------- sign in: email and 4-digit PIN (last 4 digits of the captain's mobile) must match the same club captain in the sheet. No code is sent. ---------- */
 function showLogin(msg){
-  stopCam();hidePop();cur=null;$('app').hidden=true;$('login').hidden=false;
+  stopCam();hidePop();cur=null;$('plan').hidden=true;$('app').hidden=true;$('login').hidden=false;
   $('lEm').value=load(EM)||'';$('lPin').value='';$('lErr').textContent=msg||'';($('lEm').value?$('lPin'):$('lEm')).focus();
 }
 document.querySelector('#login form').addEventListener('submit',async e=>{
@@ -40,6 +40,7 @@ document.querySelector('#login form').addEventListener('submit',async e=>{
 const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 const niceDay=()=>new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
 function message(title,text,retry){
+  if(!$('plan').hidden)return;$('toPlan').hidden=retry!=='Check again';
   stopCam();$('ev').hidden=$('mark').hidden=true;$('msgBox').hidden=false;
   $('mTitle').textContent=title;$('mText').textContent=text||'';$('mTry').hidden=!retry;$('mTry').textContent=retry||'';
 }
@@ -60,7 +61,7 @@ async function loadEvents(){
   sel.replaceChildren(...events.map(e=>new Option(`${e.venue} · ${e.type==='race'?'Race':'Session'}`,e.id)));
   sel.hidden=!many;$('evClub').hidden=many;
   pick(want.id);sel.value=want.id;
-  $('msgBox').hidden=true;$('ev').hidden=$('mark').hidden=false;
+  if(!$('plan').hidden)return;$('msgBox').hidden=true;$('ev').hidden=$('mark').hidden=$('toPlan').hidden=false;
 }
 $('evSel').addEventListener('change',e=>pick(e.target.value));
 async function start(){
@@ -69,6 +70,52 @@ async function start(){
   catch(x){if(token&&!cur)message('Can’t connect',x.message,'Try again')}
 }
 $('mTry').addEventListener('click',start);
+
+/* ---------- plan activity ---------- */
+let venues=[],planned=[],kindPicked=false,placeFor='';
+const plusDays=n=>{const d=new Date();d.setDate(d.getDate()+n);const p=x=>String(x).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'venue';
+const clubOf=()=>venues.find(v=>v.name===$('pClub').value);
+const place=window.bbPlace({addr:$('pAddr'),gps:$('pGps'),out:$('pGpsOut'),call,area:()=>clubOf()?.area||''});
+function kind(){const race=$('pType').value==='race';$('pCats').hidden=!race;$('pTopicL').hidden=race;$('pTopicOL').hidden=race||$('pTopic').value!=='__other'}
+function kindFromDate(){const d=$('pDate').value;if(d&&!kindPicked)$('pType').value=new Date(d+'T12:00').getDay()===0?'race':'session';kind()}
+function lastPlace(){const c=$('pClub').value;if(c===placeFor)return;placeFor=c;const e=planned.find(x=>x.venue===c&&x.status!=='rejected'&&(x.address||x.lat!=null));place.set(e?.address,e?.lat,e?.lng)}
+$('pType').addEventListener('change',()=>{kindPicked=true;kind()});$('pTopic').addEventListener('change',kind);$('pDate').addEventListener('change',kindFromDate);$('pClub').addEventListener('change',lastPlace);
+$('here').addEventListener('click',()=>window.bbPlace.here(place,$('pGpsOut')));
+function closePlan(){$('plan').hidden=true;cur=null;$('msgBox').hidden=false;message('Loading…');start()}
+$('back').addEventListener('click',closePlan);
+$('toPlan').addEventListener('click',async()=>{
+  stopCam();$('toPlan').disabled=true;
+  try{
+    const r=await call('listMany',{paths:['venues','events']}),mine=(me?.clubs||[]).map(c=>String(c).toLowerCase());
+    venues=r.venues.map(v=>v.data).filter(v=>!mine.length||mine.includes(String(v.name).toLowerCase())).sort((a,b)=>a.area.localeCompare(b.area)||a.name.localeCompare(b.name));
+    planned=r.events.map(e=>e.data).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    document.querySelector('#plan form').reset();kindPicked=false;placeFor='';$('pErr').textContent='';
+    $('pClub').replaceChildren(...venues.map(v=>new Option(venues.length>1?`${v.name} · ${v.area}`:v.name,v.name)));
+    $('pDate').value=$('pDate').min=today();$('pDate').max=plusDays(60);kindFromDate();lastPlace();
+    $('ev').hidden=$('mark').hidden=$('msgBox').hidden=$('toPlan').hidden=true;$('plan').hidden=false;scrollTo(0,0);
+  }catch(x){if(token)pop('err','Can’t open',null,x.message)}
+  finally{$('toPlan').disabled=false}
+});
+document.querySelector('#plan form').addEventListener('input',()=>{$('pErr').textContent=''});
+document.querySelector('#plan form').addEventListener('submit',async e=>{
+  e.preventDefault();const bad=t=>{$('pErr').textContent=t};bad('');
+  const c=clubOf(),date=$('pDate').value,type=$('pType').value,race=type==='race',raw=$('pGps').value.trim(),g=window.bbPlace.gps(raw);
+  const categories=race?[...$('pCats').querySelectorAll('input:checked')].map(i=>i.value):[],topic=race?'':$('pTopic').value==='__other'?$('pTopicO').value.trim():$('pTopic').value;
+  if(!c)return bad('Pick a club.');
+  if(!date||date<today()||date>plusDays(60))return bad('Pick a date from today up to 60 days ahead.');
+  if(race&&!categories.length)return bad('Tick at least one race category.');
+  if(!race&&!topic)return bad('Say what the session will be.');
+  if(raw&&!g)return bad('The GPS location isn’t readable. Use numbers like 28.47, 77.53, or clear it.');
+  const id=`${date}-${type}-${slug(c.name)}`,path='events/'+id;$('pGo').disabled=true;$('pGo').textContent='Saving…';
+  try{
+    const old=await call('get',{path});
+    if(old.exists){bad(['cancelled','rejected'].includes(old.data.status)?`This ${race?'race':'session'} was ${old.data.status}. Ask an admin to open it again.`:`This ${race?'race':'session'} is already planned. To change it, use Team Hub.`);return}
+    await call('set',{path,data:{date,type,venue:c.name,area:c.area,time:$('pTime').value,categories,topic,address:$('pAddr').value.trim(),lat:g?.lat??null,lng:g?.lng??null}});
+    closePlan();pop('ok',race?'Race planned':'Session planned',c.name,new Date(date+'T12:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+(me?.admin?'':'. An admin will approve it.'));
+  }catch(x){if(token)bad(x.message)}
+  finally{$('pGo').disabled=false;$('pGo').textContent='Save activity'}
+});
 
 /* ---------- marking ---------- */
 let audio=null,popT=0;
@@ -162,7 +209,7 @@ $('find').addEventListener('input',()=>{
 });
 $('find').addEventListener('focus',stopCam);
 
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam();else if(token&&!busy&&!$('app').hidden)start()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam();else if(token&&!busy&&!$('app').hidden&&$('plan').hidden)start()});
 if('serviceWorker' in navigator&&!window.BB_PREVIEW)navigator.serviceWorker.register('sw.js').catch(()=>{});
 token?start():showLogin();
 }
