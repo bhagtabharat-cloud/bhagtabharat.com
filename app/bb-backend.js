@@ -1,4 +1,4 @@
-/* Bhagta Bharat QR app: sign in with an emailed code, data in the Drive sheet via Apps Script.
+/* Bhagta Bharat QR app: club captains sign in with email + 4-digit PIN, admins with an emailed code; data in the Drive sheet via Apps Script.
    Provides the same small API the app used on Claude (db, user, downloads, mcp). */
 (function(){
 const API=window.BB_API,TK='bb_qr_token',EM='bb_qr_email';
@@ -28,21 +28,30 @@ function showLogin(msg){
     <img src="logo.png" alt="Bhagta Bharat" style="display:block;height:64px;margin:0 auto 10px">
     <h2 id="bbLt" style="text-align:center">Team Hub</h2>
     <p style="text-align:center;margin-top:0"><b>For Bhagta Bharat admins and club captains only.</b></p>
-    <p>Enter your email. We’ll send you a 6-digit code. No password or app account needed.</p>
+    <p id="bbInfo"></p>
     <label>Email<input id="bbEm" type="email" autocomplete="email" inputmode="email" required></label>
+    <div id="bbPinRow"><label>4-digit PIN<input id="bbPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" maxlength="4"></label></div>
     <div id="bbCodeRow" hidden><label>Code from the email<input id="bbCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label></div>
-    <button id="bbGo" type="submit">Send me a code</button>
-    <button id="bbBack" type="button" class="ln" hidden>Use a different email</button>
+    <button id="bbGo" type="submit">Sign in</button>
+    <button id="bbBack" type="button" class="ln">Admin sign in</button>
     <p class="err" id="bbErr" role="alert">${msg||''}</p></form></div>`);
   document.body.appendChild(w);
-  const em=w.querySelector('#bbEm'),cd=w.querySelector('#bbCode'),go=w.querySelector('#bbGo'),er=w.querySelector('#bbErr'),row=w.querySelector('#bbCodeRow'),back=w.querySelector('#bbBack');
-  em.value=localStorage.getItem(EM)||'';em.focus();let stage='email';
-  back.onclick=()=>{stage='email';row.hidden=true;back.hidden=true;em.disabled=false;go.textContent='Send me a code';er.textContent='';em.focus()};
-  w.querySelector('form').onsubmit=async e=>{e.preventDefault();er.textContent='';go.disabled=true;
-    try{if(stage==='email'){const v=em.value.trim();if(!v){er.textContent='Please enter your email.';return}
-        await call('requestCode',{email:v});localStorage.setItem(EM,v.toLowerCase());stage='code';row.hidden=false;back.hidden=false;em.disabled=true;go.textContent='Sign in';er.textContent='';cd.focus();
-        w.querySelector('p').textContent='We sent a code to '+v+'. It can take a minute, and may land in spam.'}
-      else{const r=await call('verifyCode',{email:em.value.trim(),code:cd.value.trim()});token=r.token;localStorage.setItem(TK,token);meInfo={email:r.email,admin:r.admin,clubs:r.clubs||[]};w.remove();
+  const q=i=>w.querySelector(i),em=q('#bbEm'),pin=q('#bbPin'),cd=q('#bbCode'),go=q('#bbGo'),er=q('#bbErr'),back=q('#bbBack');
+  /* pin = club captain (no email is sent), email = admin asks for a code, code = admin types the code */
+  let stage='pin';
+  const set=s=>{stage=s;q('#bbPinRow').hidden=s!=='pin';q('#bbCodeRow').hidden=s!=='code';em.disabled=s==='code';
+    go.textContent=s==='email'?'Send me a code':'Sign in';back.textContent=s==='pin'?'Admin sign in':'Club captain sign in';
+    q('#bbInfo').textContent=s==='pin'?'Club captains: enter your email and PIN.':s==='email'?'Admins: enter your email and we’ll send you a 6-digit code.':'We sent a code to '+em.value.trim()+'. It can take a minute, and may land in spam.';
+    (s==='code'?cd:s==='pin'&&em.value?pin:em).focus()};
+  em.value=localStorage.getItem(EM)||'';set('pin');
+  back.onclick=()=>{er.textContent='';pin.value='';cd.value='';set(stage==='pin'?'email':'pin')};
+  w.querySelector('form').onsubmit=async e=>{e.preventDefault();er.textContent='';const v=em.value.trim();
+    if(!v){er.textContent='Please enter your email.';return}
+    if(stage==='pin'&&!/^\d{4}$/.test(pin.value.trim())){er.textContent='Please enter your 4-digit PIN.';return}
+    go.disabled=true;
+    try{if(stage==='email'){await call('requestCode',{email:v});localStorage.setItem(EM,v.toLowerCase());set('code')}
+      else{const r=stage==='pin'?await call('captainSignIn',{email:v.toLowerCase(),pin:pin.value.trim()}):await call('verifyCode',{email:v,code:cd.value.trim()});
+        localStorage.setItem(EM,v.toLowerCase());token=r.token;localStorage.setItem(TK,token);meInfo={email:r.email,admin:r.admin,clubs:r.clubs||[]};w.remove();
         if(signedIn){signedIn();signedIn=null}else location.reload()}}
     catch(x){er.textContent=x.message}finally{go.disabled=false}}}
 async function ensureMe(){
