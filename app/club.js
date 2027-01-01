@@ -44,6 +44,7 @@ window.bbClub=o=>{
      <div class="clR"><button type="button" id="clTpl" class="clS">Download template</button><button type="button" id="clPick" class="${o.main}">Upload CSV</button><input id="clFile" type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel" hidden></div><div id="clPrev" aria-live="polite"></div></div>
    <div class="clB"><h3>Club list</h3><div class="clR clT"><button type="button" data-s="kid" aria-pressed="true">Kids</button><button type="button" data-s="volunteer" aria-pressed="false">Leaders</button></div>
      <label>Search by name or ID<input id="clFind" type="search" autocomplete="off"></label><div class="clL" id="clL"></div><div><button type="button" id="clMore" class="clS" hidden>Show more</button></div></div></div>`;
+  if(o.csvOnly){const B=o.root.querySelectorAll('.clB');B[0].remove();B[2].remove();o.root.querySelector('#clN').remove();B[1].querySelector('h3').after(o.root.querySelector('#clClubL'));o.root.querySelector('.clF').remove();o.root.querySelector('#clClubL').firstChild.textContent='Club, for rows where the Club column is empty'}
   const $=i=>o.root.querySelector('#'+i);
   const club=()=>$('clClub').value;
   const kind=()=>{const t=$('clType').value;o.root.querySelectorAll('[data-k]').forEach(e=>{e.hidden=e.dataset.k!==t});$('clPhL').textContent=t==='kid'?'Parent’s phone':'Phone'};
@@ -53,15 +54,15 @@ window.bbClub=o=>{
     $('clL').innerHTML=L.slice(0,max).map(p=>`<div class="clP"><b>${esc(p.name)}</b><small>${esc([p.id,p.type==='kid'?[p.age&&p.age+' yrs',p.gender&&p.gender[0].toUpperCase()+p.gender.slice(1)].filter(Boolean).join(', '):p.role,p.phone].filter(Boolean).join(' · '))}</small></div>`).join('')||`<p><small>${q?'No match.':show==='kid'?'No kids added yet.':'No leaders added yet.'}</small></p>`;
     $('clMore').hidden=L.length<=max;
   }
-  async function refresh(){const n=++seq,c=club();if(!c)return;$('clN').innerHTML='<small>Loading…</small>';
+  async function refresh(){if(o.csvOnly)return o.done?.();const n=++seq,c=club();if(!c)return;$('clN').innerHTML='<small>Loading…</small>';
     try{const r=await o.call('clubPeople',{club:c});if(n===seq){people=r;paint()}}
     catch(e){if(n===seq){people=[];$('clL').innerHTML='';$('clN').innerHTML=`<p class="clE">${e.code==='bad_action'?'This tab starts working once the sheet’s script is updated.':esc(e.message)}</p>`}}}
   const resetForm=()=>{const t=$('clType').value;$('clForm').reset();$('clType').value=t;kind()};
-  $('clType').onchange=kind;$('clFind').oninput=()=>{max=60;paint()};$('clMore').onclick=()=>{max+=100;paint()};
-  $('clClub').onchange=()=>{people=[];rows=[];$('clPrev').replaceChildren();$('clL').replaceChildren();refresh()};
-  o.root.querySelector('.clT').onclick=e=>{const b=e.target.closest('button');if(!b)return;show=b.dataset.s;max=60;o.root.querySelectorAll('.clT button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()};
-  $('clForm').oninput=()=>{$('clErr').textContent=''};
-  $('clForm').onsubmit=async e=>{e.preventDefault();const type=$('clType').value,kid=type==='kid',er=$('clErr');er.textContent='';
+  if(!o.csvOnly){$('clType').onchange=kind;$('clFind').oninput=()=>{max=60;paint()};$('clMore').onclick=()=>{max+=100;paint()};}
+  $('clClub').onchange=()=>{people=[];rows=[];$('clPrev').replaceChildren();if(!o.csvOnly){$('clL').replaceChildren();refresh()}};
+  if(!o.csvOnly)o.root.querySelector('.clT').onclick=e=>{const b=e.target.closest('button');if(!b)return;show=b.dataset.s;max=60;o.root.querySelectorAll('.clT button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()};
+  if(!o.csvOnly)$('clForm').oninput=()=>{$('clErr').textContent=''};
+  if(!o.csvOnly)$('clForm').onsubmit=async e=>{e.preventDefault();const type=$('clType').value,kid=type==='kid',er=$('clErr');er.textContent='';
     if(kid&&!$('clAgree').checked){er.textContent='Ask the parent first, then tick that they agreed.';return}
     const r={type,name:$('clName').value,club:club(),phone:$('clPhone').value,age:kid?$('clAge').value:'',gender:kid?$('clGender').value:'',parent:kid?$('clParent').value:'',role:kid?'':$('clRole').value,agreed:kid?'yes':''};
     try{const x=(await o.call('addPeople',{rows:[r]})).rows[0];if(!x.ok){er.textContent=x.issue;return}
@@ -93,12 +94,12 @@ window.bbClub=o=>{
     if(good.length)$('clGo').onclick=async()=>{try{const res=(await o.call('addPeople',{rows:good})).rows,ok=res.filter(x=>x.ok).length,miss=res.filter(x=>!x.ok);rows=[];
         $('clPrev').innerHTML=`<p><b>Added ${ok}.</b>${miss.length?` Skipped ${miss.length}: ${esc(miss.slice(0,5).map(x=>x.name+' ('+x.issue+')').join(', '))}`:''}</p>`;window.bbToast?.('ok',`Added ${ok} ${ok===1?'person':'people'}`);refresh()}
       catch(x){window.bbToast?.('err',x.message)}}}
-  kind();
+  if(!o.csvOnly)kind();
   return{async open(){if(!clubs.length){try{const me=await o.me(),mine=(me.clubs||[]).map(c=>String(c).toLowerCase());
       clubs=(await o.call('list',{path:'venues'})).map(v=>v.data).filter(v=>!mine.length||mine.includes(String(v.name).toLowerCase())).sort((a,b)=>a.area.localeCompare(b.area)||a.name.localeCompare(b.name));
       $('clClub').replaceChildren(...clubs.map(v=>new Option(clubs.length>1?`${v.name} · ${v.area}`:v.name,v.name)));
-      if(!clubs.length){$('clN').innerHTML='<p class="clE">No active club is linked to your email. Ask Bhagta Bharat.</p>';return}}
-      catch(e){$('clN').innerHTML=`<p class="clE">${esc(e.message)}</p>`;return}}
-    refresh()}};
+      if(!clubs.length&&!o.csvOnly){$('clN').innerHTML='<p class="clE">No active club is linked to your email. Ask Bhagta Bharat.</p>';return}}
+      catch(e){(o.csvOnly?$('clPrev'):$('clN')).innerHTML=`<p class="clE">${esc(e.message)}</p>`;return}}
+    if(!o.csvOnly)refresh()}};
 };
 }

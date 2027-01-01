@@ -7,18 +7,27 @@ const TK='bb_cap_token',EM='bb_cap_email',EV='bb_cap_ev';
 const load=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const save=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
 let token=load(TK),me=null,events=[],cur=null,busy=false;
+const QUIET={sync:1,checkMany:1,roster:1,listMany:1,allUpcoming:1,me:1,find:1};      // background work: no spinner on the last tapped button
 
 /* ---------- server ---------- */
 async function call(action,body={}){
-  let j;const used=token,done=window.bbBusy?.();
+  let j;const used=token,done=QUIET[action]?null:window.bbBusy?.();
   try{
     const r=await fetch(window.BB_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...body}),redirect:'follow'});
     j=await r.json();
   }catch{throw Object.assign(new Error('No connection. Check your internet and try again.'),{code:'offline'})}finally{done?.()}
   if(j.ok)return j.result;
-  if((j.code==='signed_out'||j.code==='blocked')&&used&&used===token){save(TK,null);token=null;me=null;showLogin(j.code==='blocked'?j.message:'Please sign in again.')}
+  if((j.code==='signed_out'||j.code==='blocked')&&used&&used===token){save(TK,null);token=null;me=null;data.clear();showLogin(j.code==='blocked'?j.message:'Please sign in again.')}
   throw Object.assign(new Error(j.message||'Something went wrong. Try again.'),{code:j.code});
 }
+
+/* everything the app shows comes in one request; what the phone saw last time is shown at once meanwhile */
+const LISTS=['events','venues','races','approvals'];
+const data=window.bbStore({call,key:'cap',change:()=>{if(!$('plan').hidden){usePlans();plannedList()}if(!$('rep').hidden){useReports();repPaint()}}});
+const docs=p=>data.docs(p)||[];let synced=0;
+async function sync(){synced=Date.now();await data.sync(LISTS);me=data.me||me}
+const need=async()=>{if(!data.docs('events')||!data.docs('races'))await sync();else if(Date.now()-synced>15000)sync().catch(()=>{})};
+const marks=window.bbMarks({call,key:'cap',email:()=>me?.email||load(EM)||'',warn:t=>window.bbToast('err',t),change:(n,off)=>{$('left').textContent=window.bbLeft(n,off);$('left').hidden=!n}});
 
 /* ---------- sign in: email and 4-digit PIN (last 4 digits of the captain's mobile) must match the same club captain in the sheet. No code is sent. ---------- */
 function showLogin(msg){
@@ -31,7 +40,7 @@ document.querySelector('#login form').addEventListener('submit',async e=>{
   if(!/^\S+@\S+\.\S+$/.test(email)){$('lErr').textContent='Enter your email.';$('lEm').focus();return}
   if(!/^\d{4}$/.test(pin)){$('lErr').textContent='Enter your 4-digit PIN.';$('lPin').focus();return}
   $('lGo').disabled=true;$('lGo').textContent='Checking…';
-  try{const r=await call('captainSignIn',{email,pin});token=r.token;save(TK,token);save(EM,email);me=r;$('login').hidden=true;start()}
+  try{const r=await call('captainSignIn',{email,pin});token=r.token;save(TK,token);save(EM,email);data.use(token);me=r;$('login').hidden=true;start()}
   catch(x){$('lErr').textContent=x.message}
   finally{$('lGo').disabled=false;$('lGo').textContent='Sign in'}
 });
@@ -53,9 +62,9 @@ function pick(id){
   $('evWhat').textContent=`${cur.type==='race'?'Sunday race':'Session'} · ${niceDay()}`;
   $('evClub').textContent=cur.venue;$('evSt').replaceChildren(badge(cur.status));
 }
-async function loadEvents(){
-  const day=today(),list=await call('list',{path:'events'});
-  events=list.map(d=>({...d.data,id:d.id})).filter(e=>e.date===day&&e.status!=='cancelled'&&e.status!=='rejected')
+function loadEvents(){
+  const day=today();
+  events=docs('events').map(d=>({...d.data,id:d.id})).filter(e=>e.date===day&&e.status!=='cancelled'&&e.status!=='rejected')
     .sort((a,b)=>String(a.venue).localeCompare(String(b.venue)));
   if(!events.length){cur=null;message('No race or session today','Attendance opens here on the day of your club’s race or session.','Check again');return}
   const mine=(me?.clubs||[]).map(c=>String(c).toLowerCase()),saved=load(EV);
@@ -63,13 +72,15 @@ async function loadEvents(){
   const sel=$('evSel'),many=events.length>1;
   sel.replaceChildren(...events.map(e=>new Option(`${e.venue} · ${e.type==='race'?'Race':'Session'}`,e.id)));
   sel.hidden=!many;$('evClub').hidden=many;
-  pick(want.id);sel.value=want.id;
+  pick(want.id);sel.value=want.id;marks.open(want.id);
   if(panelOpen())return;$('msgBox').hidden=true;$('ev').hidden=$('mark').hidden=$('more').hidden=false;
 }
-$('evSel').addEventListener('change',e=>pick(e.target.value));
+$('evSel').addEventListener('change',e=>{pick(e.target.value);marks.open(e.target.value)});
 async function start(){
-  $('app').hidden=false;if(!cur)message('Loading…');
-  try{if(!me)me=await call('me');await loadEvents()}
+  $('app').hidden=false;data.use(token);me=me||data.me;
+  if(data.docs('events'))loadEvents();else if(!cur)message('Loading…');
+  marks.show();
+  try{await sync();loadEvents();marks.flush()}
   catch(x){if(token&&!cur)message('Can’t connect',x.message,'Try again')}
 }
 $('mTry').addEventListener('click',start);
@@ -94,14 +105,15 @@ function plannedList(){
     s.textContent=`${e.type==='race'?'Sunday race':'Session'} · ${e.venue}`;d.append(b,s,badge(e.status));return d})]:[]));
 }
 let clubUi=null;
-$('toClub').addEventListener('click',()=>{showPanel('club');clubUi=clubUi||window.bbClub({root:$('clubHere'),call,me:async()=>me||(me=await call('me')),main:'main'});clubUi.open()});
+$('toClub').addEventListener('click',()=>{showPanel('club');clubUi=clubUi||window.bbClub({root:$('clubHere'),call:(a,b)=>a==='list'&&data.docs(b.path)?Promise.resolve(data.docs(b.path)):call(a,b),me:async()=>me||(me=await call('me')),main:'main'});clubUi.open()});
 function closePlan(){PANELS.forEach(p=>{$(p).hidden=true});cur=null;$('msgBox').hidden=false;message('Loading…');start()}
 document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',closePlan));
+function usePlans(){const mine=(me?.clubs||[]).map(c=>String(c).toLowerCase());
+  venues=docs('venues').map(v=>v.data).filter(v=>!mine.length||mine.includes(String(v.name).toLowerCase())).sort((a,b)=>a.area.localeCompare(b.area)||a.name.localeCompare(b.name));
+  planned=docs('events').map(e=>({...e.data,id:e.id})).sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
 $('toPlan').addEventListener('click',async()=>{
   try{
-    const r=await call('listMany',{paths:['venues','events']}),mine=(me?.clubs||[]).map(c=>String(c).toLowerCase());
-    venues=r.venues.map(v=>v.data).filter(v=>!mine.length||mine.includes(String(v.name).toLowerCase())).sort((a,b)=>a.area.localeCompare(b.area)||a.name.localeCompare(b.name));
-    planned=r.events.map(e=>e.data).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    await need();usePlans();
     document.querySelector('#plan form').reset();kindPicked=false;placeFor='';$('pErr').textContent='';
     $('pClub').replaceChildren(...venues.map(v=>new Option(venues.length>1?`${v.name} · ${v.area}`:v.name,v.name)));
     $('pDate').value=$('pDate').min=today();$('pDate').max=plusDays(60);kindFromDate();lastPlace();
@@ -120,9 +132,9 @@ document.querySelector('#plan form').addEventListener('submit',async e=>{
   if(raw&&!g)return bad('The GPS location isn’t readable. Use numbers like 28.47, 77.53, or clear it.');
   const id=`${date}-${type}-${slug(c.name)}`,path='events/'+id;$('pGo').disabled=true;$('pGo').textContent='Saving…';
   try{
-    const old=await call('get',{path});
-    if(old.exists){bad(['cancelled','rejected'].includes(old.data.status)?`This ${race?'race':'session'} was ${old.data.status}. Ask an admin to open it again.`:`This ${race?'race':'session'} is already planned. To change it, use Team Hub.`);return}
-    await call('set',{path,data:{date,type,venue:c.name,area:c.area,time:$('pTime').value,categories,topic,address:$('pAddr').value.trim(),lat:g?.lat??null,lng:g?.lng??null}});
+    usePlans();const old=planned.find(e=>e.id===id);
+    if(old){bad(['cancelled','rejected'].includes(old.status)?`This ${race?'race':'session'} was ${old.status}. Ask an admin to open it again.`:`This ${race?'race':'session'} is already planned. To change it, use Team Hub.`);return}
+    await data.save('set',{path,data:{date,type,venue:c.name,area:c.area,time:$('pTime').value,categories,topic,address:$('pAddr').value.trim(),lat:g?.lat??null,lng:g?.lng??null}},LISTS);
     closePlan();pop('ok',race?'Race planned':'Session planned',c.name,new Date(date+'T12:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+(me?.admin?'':'. An admin will approve it.'));
   }catch(x){if(token)bad(x.message)}
   finally{$('pGo').disabled=false;$('pGo').textContent='Save activity'}
@@ -140,7 +152,7 @@ const shortDay=d=>new Date(d+'T12:00').toLocaleDateString('en-IN',{weekday:'shor
 function repTotals(){const n=R.n,nb=num('rNB'),ng=num('rNG');
   $('rNums').replaceChildren(...[['Kids','total'],['Boys','boys'],['Girls','girls'],['Leaders','leaders']].map(([l,k])=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=n?n[k]:'…';d.append(b,l);return d}));
   $('rUnset').textContent=n?.unset?`${n.unset} of these kids have no gender saved, so they count only in the total.`:'';$('rTot').textContent=n?`Total kids: ${n.total} + ${nb+ng} = ${n.total+nb+ng}`:''}
-async function repCounts(){const k=++rseq;R.n=null;repTotals();if(!R.ev)return;try{const n=await call('raceCounts',{eventId:R.ev.id});if(k===rseq){R.n=n;repTotals()}}catch(x){if(k===rseq)$('rErr').textContent=x.message}}
+async function repCounts(){const k=++rseq;R.n=null;repTotals();if(!R.ev)return;try{if(marks.left)await marks.flush();const n=await call('raceCounts',{eventId:R.ev.id});if(k===rseq){R.n=n;repTotals()}}catch(x){if(k===rseq)$('rErr').textContent=x.message}}
 function repPick(id){const L=R.evs.filter(e=>(e.type==='session'?'session':'race')===R.kind);R.ev=L.find(e=>e.id===id)||L.find(e=>!R.sent.has(rid(e)))||L[0]||null;
   $('rEv').replaceChildren(...L.map(e=>new Option(`${shortDay(e.date)} · ${e.venue}${R.sent.has(rid(e))?' · report sent':''}`,e.id)));if(R.ev)$('rEv').value=R.ev.id;
   const ses=R.kind==='session';R.topic=ses?R.ev?.topic||'':'';$('rNB').value=$('rNG').value='';$('rErr').textContent='';
@@ -153,10 +165,10 @@ function repPaint(){const ses=R.kind==='session',other=ses&&!!R.topic&&!TOPICS.i
   $('rTopicOL').hidden=!other;if(other)$('rTopicO').value=R.topic===OTHER?'':R.topic;if(!WORDS[R.kind].includes(R.words))R.words='All good';seg('rWords',WORDS[R.kind],R.words);
   const L=[...R.sent.values()].filter(x=>repKind(x)===R.kind).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10),h=document.createElement('h2');h.textContent=ses?'Session reports':'Sunday race reports';
   $('rList').replaceChildren(...(L.length?[h,...L.map(x=>repLine(`${shortDay(x.date)} · ${x.club}`,`${ses?x.topic||'Session':x.type} · ${x.total} kids · ${x.leaders} leaders`,R.appr.get(x.id)?.status||'pending'))]:[]))}
-async function repLoad(){const d=new Date();d.setDate(d.getDate()-30);const p=x=>String(x).padStart(2,'0'),from=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
-  const r=await call('listMany',{paths:['events','venues','races','approvals']});R.venues=r.venues.map(v=>v.data);R.sent=new Map(r.races.map(x=>[x.id,{...x.data,id:x.id}]));R.appr=new Map(r.approvals.map(x=>[x.id,x.data]));
-  R.evs=r.events.map(e=>({...e.data,id:e.id})).filter(e=>e.date<=today()&&e.date>=from&&e.status!=='cancelled'&&e.status!=='rejected').sort((a,b)=>b.date.localeCompare(a.date))}
-$('toRep').addEventListener('click',async()=>{try{await repLoad();const f=R.evs.find(e=>!R.sent.has(rid(e)))||R.evs[0];R.kind=f?.type==='session'?'session':'race';showPanel('rep');repPick(f?.id)}catch(x){if(token)pop('err','Can’t open',null,x.message)}});
+function useReports(){const from=plusDays(-30);
+  R.venues=docs('venues').map(v=>v.data);R.sent=new Map(docs('races').map(x=>[x.id,{...x.data,id:x.id}]));R.appr=new Map(docs('approvals').map(x=>[x.id,x.data]));
+  R.evs=docs('events').map(e=>({...e.data,id:e.id})).filter(e=>e.date<=today()&&e.date>=from&&e.status!=='cancelled'&&e.status!=='rejected').sort((a,b)=>b.date.localeCompare(a.date))}
+$('toRep').addEventListener('click',async()=>{try{await need();useReports();const f=R.evs.find(e=>!R.sent.has(rid(e)))||R.evs[0];R.kind=f?.type==='session'?'session':'race';showPanel('rep');repPick(f?.id)}catch(x){if(token)pop('err','Can’t open',null,x.message)}});
 const onSeg=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('rErr').textContent='';f(b.dataset.v)}});
 onSeg('rKind',v=>{if(v!==R.kind){R.kind=v;repPick()}});onSeg('rType',v=>{R.type=v;repPaint()});onSeg('rWords',v=>{R.words=v;repPaint()});onSeg('rTopic',v=>{R.topic=v;repPaint();if(v===OTHER)$('rTopicO').focus()});
 $('rTopicO').addEventListener('input',()=>{R.topic=$('rTopicO').value.trim()||OTHER});$('rEv').addEventListener('change',()=>repPick($('rEv').value));['rNB','rNG'].forEach(i=>$(i).addEventListener('input',repTotals));
@@ -164,8 +176,9 @@ $('rGo').addEventListener('click',async()=>{const er=$('rErr'),ses=R.kind==='ses
   if(ses&&(!R.topic||R.topic===OTHER)){er.textContent='Say what the session was.';return}
   const id=rid(e);if(R.appr.get(id)?.status==='approved'){er.textContent='This report is already approved.';return}
   if(R.n&&!R.n.total&&!num('rNB')&&!num('rNG')){er.textContent='Nobody is checked in yet. Scan the cards, or type the kids without a QR card.';return}
-  try{await call('set',{path:'races/'+id,data:{eventId:e.id,type:ses?'Session':R.type,topic:ses?R.topic:'',owner:$('rOwner').value,newBoys:num('rNB'),newGirls:num('rNG'),winners:ses?0:num('rWin'),words:R.words}});
-    pop('ok',ses?'Session report sent':'Race report sent',e.venue,'An admin will approve it.');await repLoad();repPick(e.id)}
+  if(marks.left)await marks.flush();if(marks.left){er.textContent=`${marks.left} check-ins are still on this phone. Connect to the internet first, then send the report.`;return}
+  try{await data.save('set',{path:'races/'+id,data:{eventId:e.id,type:ses?'Session':R.type,topic:ses?R.topic:'',owner:$('rOwner').value,newBoys:num('rNB'),newGirls:num('rNG'),winners:ses?0:num('rWin'),words:R.words}},LISTS);
+    pop('ok',ses?'Session report sent':'Race report sent',e.venue,'An admin will approve it.');useReports();repPick(e.id)}
   catch(x){if(token)er.textContent=x.message}});
 
 /* ---------- marking ---------- */
@@ -183,18 +196,17 @@ function pop(kind,title,name,sub){
   $('pIcon').setAttribute('d',ICON[kind]);$('pTitle').textContent=title;$('pName').textContent=name||'';$('pSub').textContent=sub||'';
   if(kind==='busy')return;
   beep(kind);try{navigator.vibrate?.(kind==='ok'?120:kind==='warn'?[60,60,60]:[200,80,200])}catch{}
-  popT=setTimeout(hidePop,kind==='ok'?1500:kind==='warn'?2200:4000);
+  popT=setTimeout(hidePop,kind==='ok'?1100:kind==='warn'?2200:4000);
 }
 $('pop').addEventListener('click',()=>{if(!busy)hidePop()});
 const cardId=raw=>String(raw||'').trim().replace(/^BB:/i,'').toUpperCase().replace(/\s+/g,'');
 async function mark(id,how,name){
   if(busy||!cur)return;
   if(cur.date!==today()){cur=null;start();return}
-  busy=true;pop('busy','Saving…',name||id);
+  const ev=cur.id;if(!marks.ready(ev)){busy=true;pop('busy','Saving…',name||id)}
   try{
-    const r=await call('checkIn',{eventId:cur.id,personId:id,how});
-    if(!name){try{name=(await call('find',{q:r.id||id,eventId:cur.id})).find(x=>x.id===(r.id||id))?.name}catch{}}
-    r.already?pop('warn','Already marked',name||id):pop('ok','Present',name||id);
+    const r=await marks.mark(ev,id,how),n=name||r.name||id;
+    r.already?pop('warn','Already marked',n):pop('ok','Present',n,r.later?'Saved on this phone. It will be sent when the internet is back.':'');
     return true;
   }catch(x){if(token)pop('err','Not marked',name||id,x.message)}
   finally{busy=false}
@@ -223,7 +235,7 @@ $('scan').addEventListener('click',async()=>{
 $('stop').addEventListener('click',stopCam);
 async function loop(){
   if(!stream)return;const v=$('vid');let raw=null;
-  try{if(v.readyState>=2&&!busy&&$('pop').hidden){
+  try{if(v.readyState>=2&&!busy&&($('pop').hidden||$('pop').className==='ok')){
     if(det)raw=(await det.detect(v))[0]?.rawValue;
     if(!raw&&window.jsQR){
       const w=v.videoWidth,h=v.videoHeight,sq=Math.min(w,h),n=Math.min(640,sq);cv.width=cv.height=n;
@@ -252,6 +264,7 @@ function row(p){
 function note(t){const p=document.createElement('p');p.className='note';p.textContent=t;$('hits').replaceChildren(p)}
 $('find').addEventListener('input',()=>{
   clearTimeout(findT);const q=$('find').value.trim();if(q.length<2){$('hits').replaceChildren();return}
+  const here=cur&&marks.find(cur.id,q);if(here){here.length?$('hits').replaceChildren(...here.map(row)):note('No one found with that name.');return}
   findT=setTimeout(async()=>{
     try{const l=await call('find',{q,eventId:cur?.id||''});if($('find').value.trim()!==q)return;
       l.length?$('hits').replaceChildren(...l.map(row)):note('No one found with that name.')}

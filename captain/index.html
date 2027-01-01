@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mulish:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mulish:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--g:#0a8a3f;--gd:#05612b;--o:#f07d16;--y:#ffb21a;--ink:#10291b;--mute:#4d6356;--line:#cfdcd3;--err:#b3261e}
 *{box-sizing:border-box;min-width:0}
@@ -86,6 +86,7 @@ button:disabled{opacity:.55}
 #pTitle{font-size:26px;font-weight:700}
 #pName{font-size:44px;font-weight:800;overflow-wrap:anywhere}
 #pSub{font-size:19px;max-width:30ch}
+#pop.ok{pointer-events:none}
 </style>
 </head>
 <body>
@@ -115,7 +116,8 @@ button:disabled{opacity:.55}
       <span class="f">Scan card</span>
     </button>
     <div id="cam" hidden><video id="vid" playsinline muted autoplay></video><i></i><button id="stop" type="button">Stop</button></div>
-    <p id="camErr" class="note" role="alert" hidden></p>
+    <p id="left" role="status" style="margin:0;font-weight:700;color:#8a4300" hidden></p>
+<p id="camErr" class="note" role="alert" hidden></p>
     <label>No card? Search by name<input id="find" type="search" autocomplete="off" autocapitalize="words" enterkeyhint="search"></label>
     <div id="hits" aria-live="polite"></div>
   </div>
@@ -169,6 +171,7 @@ button:disabled{opacity:.55}
 </button>
 
 <script src="../app/config.js"></script>
+<script src="../app/fast.js"></script>
 <script src="../app/tap.js"></script>
 <script src="../app/place.js"></script>
 <script src="../app/club.js"></script>
