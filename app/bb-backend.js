@@ -3,17 +3,19 @@
 (function(){
 const API=window.BB_API,TK='bb_qr_token',EM='bb_qr_email';
 let token=localStorage.getItem(TK),meInfo=null,signedIn=null,waiting=null;
+const QUIET={listMany:1,allUpcoming:1,find:1,geocode:1};   // background loading: no spinner on the last tapped button
 const OPEN={requestCode:1,verifyCode:1,captainSignIn:1};   // the only calls that work before signing in
 async function call(action,body){
   if(!API||/PASTE_/.test(API))throw Object.assign(new Error('The app isn’t connected to the Drive sheet yet.'),{code:'not_set_up'});
   // Anything else waits for the sign-in, so a late "please sign in" reply can't wipe what someone is typing.
   if(!token&&!OPEN[action]){if(meInfo)throw Object.assign(new Error('Please sign in again.'),{code:'signed_out'});await ensureMe()}
-  const used=token;
+  const used=token,done=QUIET[action]?null:window.bbBusy?.();
+  try{
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...body}),redirect:'follow'});
   const j=await r.json();
   if(!j.ok){if(j.code==='signed_out'&&used&&used===token){localStorage.removeItem(TK);token=null;showLogin('You were signed out. Please sign in again.')}
     throw Object.assign(new Error(j.message||j.code),{code:j.code})}
-  return j.result}
+  return j.result}finally{done?.()}}
 window.bbCall=call;
 
 /* ---------- sign-in screen ---------- */

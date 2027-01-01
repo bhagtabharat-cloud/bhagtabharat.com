@@ -1,4 +1,4 @@
-/* Bhagta Bharat captain app: sign in, mark attendance and plan activities, nothing else.
+/* Bhagta Bharat captain app: sign in, mark attendance, plan activities and the club's kids and leaders, nothing else.
    Uses the same Apps Script service as Team Hub (/app/), so every check-in lands in the
    same Google Sheet. Team Hub uses the same email and PIN, but each keeps its own sign-in. */
 {
@@ -10,11 +10,11 @@ let token=load(TK),me=null,events=[],cur=null,busy=false;
 
 /* ---------- server ---------- */
 async function call(action,body={}){
-  let j;const used=token;
+  let j;const used=token,done=window.bbBusy?.();
   try{
     const r=await fetch(window.BB_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...body}),redirect:'follow'});
     j=await r.json();
-  }catch{throw Object.assign(new Error('No connection. Check your internet and try again.'),{code:'offline'})}
+  }catch{throw Object.assign(new Error('No connection. Check your internet and try again.'),{code:'offline'})}finally{done?.()}
   if(j.ok)return j.result;
   if((j.code==='signed_out'||j.code==='blocked')&&used&&used===token){save(TK,null);token=null;me=null;showLogin(j.code==='blocked'?j.message:'Please sign in again.')}
   throw Object.assign(new Error(j.message||'Something went wrong. Try again.'),{code:j.code});
@@ -22,7 +22,7 @@ async function call(action,body={}){
 
 /* ---------- sign in: email and 4-digit PIN (last 4 digits of the captain's mobile) must match the same club captain in the sheet. No code is sent. ---------- */
 function showLogin(msg){
-  stopCam();hidePop();cur=null;$('plan').hidden=true;$('app').hidden=true;$('login').hidden=false;
+  stopCam();hidePop();cur=null;clubUi=null;$('clubHere').replaceChildren();$('plan').hidden=$('club').hidden=true;$('app').hidden=true;$('login').hidden=false;
   $('lEm').value=load(EM)||'';$('lPin').value='';$('lErr').textContent=msg||'';($('lEm').value?$('lPin'):$('lEm')).focus();
 }
 document.querySelector('#login form').addEventListener('submit',async e=>{
@@ -39,8 +39,11 @@ document.querySelector('#login form').addEventListener('submit',async e=>{
 /* ---------- today's race or session ---------- */
 const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 const niceDay=()=>new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+const panelOpen=()=>!$('plan').hidden||!$('club').hidden;
+const stOf=s=>s==='pending'?['p','Pending approval']:s==='rejected'?['r','Not approved']:s==='cancelled'?['r','Cancelled']:['a','Approved'];
+function badge(s){const b=document.createElement('span');b.className='bbSt '+stOf(s)[0];b.textContent=stOf(s)[1];return b}
 function message(title,text,retry){
-  if(!$('plan').hidden)return;$('toPlan').hidden=retry!=='Check again';
+  if(panelOpen())return;$('more').hidden=retry!=='Check again';
   stopCam();$('ev').hidden=$('mark').hidden=true;$('msgBox').hidden=false;
   $('mTitle').textContent=title;$('mText').textContent=text||'';$('mTry').hidden=!retry;$('mTry').textContent=retry||'';
 }
@@ -48,7 +51,7 @@ function pick(id){
   if(cur&&cur.id!==id){$('find').value='';$('hits').replaceChildren()}
   cur=events.find(e=>e.id===id)||null;if(cur)save(EV,cur.id);
   $('evWhat').textContent=`${cur.type==='race'?'Sunday race':'Session'} · ${niceDay()}`;
-  $('evClub').textContent=cur.venue;
+  $('evClub').textContent=cur.venue;$('evSt').replaceChildren(badge(cur.status));
 }
 async function loadEvents(){
   const day=today(),list=await call('list',{path:'events'});
@@ -61,7 +64,7 @@ async function loadEvents(){
   sel.replaceChildren(...events.map(e=>new Option(`${e.venue} · ${e.type==='race'?'Race':'Session'}`,e.id)));
   sel.hidden=!many;$('evClub').hidden=many;
   pick(want.id);sel.value=want.id;
-  if(!$('plan').hidden)return;$('msgBox').hidden=true;$('ev').hidden=$('mark').hidden=$('toPlan').hidden=false;
+  if(panelOpen())return;$('msgBox').hidden=true;$('ev').hidden=$('mark').hidden=$('more').hidden=false;
 }
 $('evSel').addEventListener('change',e=>pick(e.target.value));
 async function start(){
@@ -82,10 +85,19 @@ function kindFromDate(){const d=$('pDate').value;if(d&&!kindPicked)$('pType').va
 function lastPlace(){const c=$('pClub').value;if(c===placeFor)return;placeFor=c;const e=planned.find(x=>x.venue===c&&x.status!=='rejected'&&(x.address||x.lat!=null));place.set(e?.address,e?.lat,e?.lng)}
 $('pType').addEventListener('change',()=>{kindPicked=true;kind()});$('pTopic').addEventListener('change',kind);$('pDate').addEventListener('change',kindFromDate);$('pClub').addEventListener('change',lastPlace);
 $('here').addEventListener('click',()=>window.bbPlace.here(place,$('pGpsOut')));
-function closePlan(){$('plan').hidden=true;cur=null;$('msgBox').hidden=false;message('Loading…');start()}
-$('back').addEventListener('click',closePlan);
+function showPanel(id){stopCam();$('ev').hidden=$('mark').hidden=$('msgBox').hidden=$('more').hidden=true;$('plan').hidden=id!=='plan';$('club').hidden=id!=='club';scrollTo(0,0)}
+/* the club's coming activities: orange = pending, green = approved */
+function plannedList(){
+  const L=planned.filter(e=>e.date>=today()&&e.status!=='cancelled'&&e.status!=='rejected').reverse(),h=document.createElement('h2');h.textContent='Planned activities';
+  $('plList').replaceChildren(...(L.length?[h,...L.map(e=>{const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');d.className='pl bbStrap '+stOf(e.status)[0];
+    b.textContent=new Date(e.date+'T12:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+(e.time?', '+new Date('2000-01-01T'+e.time).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}):'');
+    s.textContent=`${e.type==='race'?'Sunday race':'Session'} · ${e.venue}`;d.append(b,s,badge(e.status));return d})]:[]));
+}
+let clubUi=null;
+$('toClub').addEventListener('click',()=>{showPanel('club');clubUi=clubUi||window.bbClub({root:$('clubHere'),call,me:async()=>me||(me=await call('me')),main:'main'});clubUi.open()});
+function closePlan(){$('plan').hidden=$('club').hidden=true;cur=null;$('msgBox').hidden=false;message('Loading…');start()}
+document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',closePlan));
 $('toPlan').addEventListener('click',async()=>{
-  stopCam();$('toPlan').disabled=true;
   try{
     const r=await call('listMany',{paths:['venues','events']}),mine=(me?.clubs||[]).map(c=>String(c).toLowerCase());
     venues=r.venues.map(v=>v.data).filter(v=>!mine.length||mine.includes(String(v.name).toLowerCase())).sort((a,b)=>a.area.localeCompare(b.area)||a.name.localeCompare(b.name));
@@ -93,9 +105,8 @@ $('toPlan').addEventListener('click',async()=>{
     document.querySelector('#plan form').reset();kindPicked=false;placeFor='';$('pErr').textContent='';
     $('pClub').replaceChildren(...venues.map(v=>new Option(venues.length>1?`${v.name} · ${v.area}`:v.name,v.name)));
     $('pDate').value=$('pDate').min=today();$('pDate').max=plusDays(60);kindFromDate();lastPlace();
-    $('ev').hidden=$('mark').hidden=$('msgBox').hidden=$('toPlan').hidden=true;$('plan').hidden=false;scrollTo(0,0);
+    plannedList();showPanel('plan');
   }catch(x){if(token)pop('err','Can’t open',null,x.message)}
-  finally{$('toPlan').disabled=false}
 });
 document.querySelector('#plan form').addEventListener('input',()=>{$('pErr').textContent=''});
 document.querySelector('#plan form').addEventListener('submit',async e=>{
@@ -209,7 +220,7 @@ $('find').addEventListener('input',()=>{
 });
 $('find').addEventListener('focus',stopCam);
 
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam();else if(token&&!busy&&!$('app').hidden&&$('plan').hidden)start()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCam();else if(token&&!busy&&!$('app').hidden&&!panelOpen())start()});
 if('serviceWorker' in navigator&&!window.BB_PREVIEW)navigator.serviceWorker.register('sw.js').catch(()=>{});
 token?start():showLogin();
 }
