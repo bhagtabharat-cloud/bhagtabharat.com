@@ -68,6 +68,9 @@ button:disabled{opacity:.55}
 #club h1{font-size:30px;font-weight:800}
 .pl{display:grid;gap:8px;border:2px solid var(--line);border-radius:14px;padding:12px 14px;justify-items:start}.pl b{font-size:18px}#plList{display:grid;gap:10px}#plList h2{font-size:24px;margin-top:10px}
 #evSt:empty{display:none}
+#rep{gap:16px}#rep h1{font-size:30px;font-weight:800}#rep h2{font-size:22px;margin-bottom:10px}.seg{display:flex;flex-wrap:wrap;gap:10px}.seg button{background:#fff;border:2px solid var(--line);min-height:46px;padding:0 16px}.seg button[aria-pressed=true]{background:var(--gd);border-color:var(--gd);color:#fff}
+#rKind button{flex:1;min-height:58px;font-size:19px}#rBody{display:grid;gap:16px}.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.nums div{border:2px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;font-size:14px}.nums b{display:block;font-size:28px;line-height:1.1}
+#rErr{color:var(--err);font-weight:700}#rErr:empty{display:none}#rList{display:grid;gap:10px}
 #plan{gap:16px}#plan form{display:grid;gap:16px}#plan h1{font-size:30px;font-weight:800}
 #plan .two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
 #plan fieldset{border:2px solid var(--line);border-radius:14px;margin:0;padding:6px 14px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px}
@@ -117,7 +120,7 @@ button:disabled{opacity:.55}
     <div id="hits" aria-live="polite"></div>
   </div>
   <div class="body" id="msgBox"><div id="msg" role="status"><h2 id="mTitle">Loading…</h2><p id="mText"></p><button id="mTry" class="main" type="button" hidden>Try again</button></div></div>
-  <div id="more" hidden><button id="toPlan" type="button">Plan activity</button><button id="toClub" type="button">My club</button></div>
+  <div id="more" hidden><button id="toPlan" type="button">Plan activity</button><button id="toClub" type="button">My club</button><button id="toRep" type="button">Submit report</button></div>
   <section id="plan" class="body" hidden>
     <h1>Plan activity</h1>
     <form novalidate>
@@ -136,6 +139,25 @@ button:disabled{opacity:.55}
       <button id="pGo" class="main" type="submit">Save activity</button>
     </form>
     <div id="plList"></div>
+    <button class="back" type="button">Back</button>
+  </section>
+  <section id="rep" class="body" hidden>
+    <h1>Submit report</h1>
+    <div class="seg" id="rKind" role="group" aria-label="What are you reporting?"><button type="button" data-v="race">Sunday race</button><button type="button" data-v="session">Session</button></div>
+    <p id="rNone" class="note" hidden></p>
+    <div id="rBody">
+      <label><span id="rEvT">Your race</span><select id="rEv"></select></label>
+      <label>Club captain<select id="rOwner"></select></label>
+      <div id="rRace"><h2>Race type</h2><div class="seg" id="rType"></div></div>
+      <div id="rSes"><h2>What was the session?</h2><div class="seg" id="rTopic"></div><label id="rTopicOL" style="margin-top:12px">Session about<input id="rTopicO" maxlength="80"></label></div>
+      <div><h2>Counted from QR cards</h2><div class="nums" id="rNums" aria-live="polite"></div><p class="note" id="rUnset"></p></div>
+      <div><h2>Kids without a QR card</h2><div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label>Boys<input id="rNB" type="number" min="0" max="500" inputmode="numeric" placeholder="0"></label><label>Girls<input id="rNG" type="number" min="0" max="500" inputmode="numeric" placeholder="0"></label></div><p id="rTot" style="font-weight:700;margin-top:8px"></p></div>
+      <label id="rWinL">Winners (medals)<input id="rWin" type="number" min="0" max="500" inputmode="numeric" value="18"></label>
+      <div><h2>How did it go?</h2><div class="seg" id="rWords"></div></div>
+      <p id="rErr" role="alert"></p>
+      <button id="rGo" class="main" type="button">Send for approval</button>
+    </div>
+    <div id="rList"></div>
     <button class="back" type="button">Back</button>
   </section>
   <section id="club" class="body" hidden><h1>My club</h1><div id="clubHere"></div><button class="back" type="button">Back</button></section>

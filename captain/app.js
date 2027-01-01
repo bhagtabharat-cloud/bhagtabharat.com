@@ -1,4 +1,4 @@
-/* Bhagta Bharat captain app: sign in, mark attendance, plan activities and the club's kids and leaders, nothing else.
+/* Bhagta Bharat captain app: sign in, mark attendance, plan activities, the club's kids and leaders, and reports, nothing else.
    Uses the same Apps Script service as Team Hub (/app/), so every check-in lands in the
    same Google Sheet. Team Hub uses the same email and PIN, but each keeps its own sign-in. */
 {
@@ -22,7 +22,7 @@ async function call(action,body={}){
 
 /* ---------- sign in: email and 4-digit PIN (last 4 digits of the captain's mobile) must match the same club captain in the sheet. No code is sent. ---------- */
 function showLogin(msg){
-  stopCam();hidePop();cur=null;clubUi=null;$('clubHere').replaceChildren();$('plan').hidden=$('club').hidden=true;$('app').hidden=true;$('login').hidden=false;
+  stopCam();hidePop();cur=null;clubUi=null;$('clubHere').replaceChildren();PANELS.forEach(p=>{$(p).hidden=true});$('app').hidden=true;$('login').hidden=false;
   $('lEm').value=load(EM)||'';$('lPin').value='';$('lErr').textContent=msg||'';($('lEm').value?$('lPin'):$('lEm')).focus();
 }
 document.querySelector('#login form').addEventListener('submit',async e=>{
@@ -39,7 +39,7 @@ document.querySelector('#login form').addEventListener('submit',async e=>{
 /* ---------- today's race or session ---------- */
 const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 const niceDay=()=>new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
-const panelOpen=()=>!$('plan').hidden||!$('club').hidden;
+const PANELS=['plan','club','rep'],panelOpen=()=>PANELS.some(p=>!$(p).hidden);
 const stOf=s=>s==='pending'?['p','Pending approval']:s==='rejected'?['r','Not approved']:s==='cancelled'?['r','Cancelled']:['a','Approved'];
 function badge(s){const b=document.createElement('span');b.className='bbSt '+stOf(s)[0];b.textContent=stOf(s)[1];return b}
 function message(title,text,retry){
@@ -85,7 +85,7 @@ function kindFromDate(){const d=$('pDate').value;if(d&&!kindPicked)$('pType').va
 function lastPlace(){const c=$('pClub').value;if(c===placeFor)return;placeFor=c;const e=planned.find(x=>x.venue===c&&x.status!=='rejected'&&(x.address||x.lat!=null));place.set(e?.address,e?.lat,e?.lng)}
 $('pType').addEventListener('change',()=>{kindPicked=true;kind()});$('pTopic').addEventListener('change',kind);$('pDate').addEventListener('change',kindFromDate);$('pClub').addEventListener('change',lastPlace);
 $('here').addEventListener('click',()=>window.bbPlace.here(place,$('pGpsOut')));
-function showPanel(id){stopCam();$('ev').hidden=$('mark').hidden=$('msgBox').hidden=$('more').hidden=true;$('plan').hidden=id!=='plan';$('club').hidden=id!=='club';scrollTo(0,0)}
+function showPanel(id){stopCam();$('ev').hidden=$('mark').hidden=$('msgBox').hidden=$('more').hidden=true;PANELS.forEach(p=>{$(p).hidden=p!==id});scrollTo(0,0)}
 /* the club's coming activities: orange = pending, green = approved */
 function plannedList(){
   const L=planned.filter(e=>e.date>=today()&&e.status!=='cancelled'&&e.status!=='rejected').reverse(),h=document.createElement('h2');h.textContent='Planned activities';
@@ -95,7 +95,7 @@ function plannedList(){
 }
 let clubUi=null;
 $('toClub').addEventListener('click',()=>{showPanel('club');clubUi=clubUi||window.bbClub({root:$('clubHere'),call,me:async()=>me||(me=await call('me')),main:'main'});clubUi.open()});
-function closePlan(){$('plan').hidden=$('club').hidden=true;cur=null;$('msgBox').hidden=false;message('Loading…');start()}
+function closePlan(){PANELS.forEach(p=>{$(p).hidden=true});cur=null;$('msgBox').hidden=false;message('Loading…');start()}
 document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',closePlan));
 $('toPlan').addEventListener('click',async()=>{
   try{
@@ -127,6 +127,46 @@ document.querySelector('#plan form').addEventListener('submit',async e=>{
   }catch(x){if(token)bad(x.message)}
   finally{$('pGo').disabled=false;$('pGo').textContent='Save activity'}
 });
+
+/* ---------- submit report: Sunday race or session ---------- */
+const RTYPES=['Fun Run','Mini Race','Activities','BB Event'],TOPICS=['Running practice','Fitness and games','Health and hygiene talk','Life skills talk','Sports day practice'],OTHER='Other (type it)';
+const WORDS={race:['All good','Great energy','Low turnout','Rain affected','New club launch','Parents joined in'],session:['All good','Great energy','Low turnout','Rain affected','New kids joined','Parents joined in']};
+const repKind=x=>x.kind||(/-session-/.test(x.eventId||'')?'session':'race'),rid=e=>e.id+'_'+slug(e.venue);
+let R={kind:'race',type:RTYPES[0],topic:'',words:'All good',evs:[],sent:new Map(),appr:new Map(),venues:[],n:null,ev:null},rseq=0;
+const num=i=>Math.max(0,Math.min(500,parseInt($(i).value)||0));
+function seg(id,list,cur){$(id).replaceChildren(...list.map(v=>{const b=document.createElement('button');b.type='button';b.textContent=v;b.dataset.v=v;b.setAttribute('aria-pressed',v===cur);return b}))}
+function repLine(d,text,status){const c=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');c.className='pl bbStrap '+stOf(status)[0];b.textContent=d;s.textContent=text;c.append(b,s,badge(status));return c}
+const shortDay=d=>new Date(d+'T12:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+function repTotals(){const n=R.n,nb=num('rNB'),ng=num('rNG');
+  $('rNums').replaceChildren(...[['Kids','total'],['Boys','boys'],['Girls','girls'],['Leaders','leaders']].map(([l,k])=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=n?n[k]:'…';d.append(b,l);return d}));
+  $('rUnset').textContent=n?.unset?`${n.unset} of these kids have no gender saved, so they count only in the total.`:'';$('rTot').textContent=n?`Total kids: ${n.total} + ${nb+ng} = ${n.total+nb+ng}`:''}
+async function repCounts(){const k=++rseq;R.n=null;repTotals();if(!R.ev)return;try{const n=await call('raceCounts',{eventId:R.ev.id});if(k===rseq){R.n=n;repTotals()}}catch(x){if(k===rseq)$('rErr').textContent=x.message}}
+function repPick(id){const L=R.evs.filter(e=>(e.type==='session'?'session':'race')===R.kind);R.ev=L.find(e=>e.id===id)||L.find(e=>!R.sent.has(rid(e)))||L[0]||null;
+  $('rEv').replaceChildren(...L.map(e=>new Option(`${shortDay(e.date)} · ${e.venue}${R.sent.has(rid(e))?' · report sent':''}`,e.id)));if(R.ev)$('rEv').value=R.ev.id;
+  const ses=R.kind==='session';R.topic=ses?R.ev?.topic||'':'';$('rNB').value=$('rNG').value='';$('rErr').textContent='';
+  $('rBody').hidden=!R.ev;$('rNone').hidden=!!R.ev;$('rNone').textContent=`There is no ${ses?'session':'Sunday race'} of your club to report from the last 30 days. Plan it in Plan activity first.`;
+  const caps=String(R.venues.find(v=>v.name===R.ev?.venue)?.captain||'').split(/\s*,\s*/).filter(Boolean);$('rOwner').replaceChildren(...caps.map(c=>new Option(c,c)));
+  repPaint();repCounts()}
+function repPaint(){const ses=R.kind==='session',other=ses&&!!R.topic&&!TOPICS.includes(R.topic);
+  $('rKind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===R.kind));$('rEvT').textContent=ses?'Your session':'Your race';
+  $('rRace').hidden=$('rWinL').hidden=ses;$('rSes').hidden=!ses;seg('rType',RTYPES,R.type);seg('rTopic',[...TOPICS,OTHER],other?OTHER:R.topic);
+  $('rTopicOL').hidden=!other;if(other)$('rTopicO').value=R.topic===OTHER?'':R.topic;if(!WORDS[R.kind].includes(R.words))R.words='All good';seg('rWords',WORDS[R.kind],R.words);
+  const L=[...R.sent.values()].filter(x=>repKind(x)===R.kind).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10),h=document.createElement('h2');h.textContent=ses?'Session reports':'Sunday race reports';
+  $('rList').replaceChildren(...(L.length?[h,...L.map(x=>repLine(`${shortDay(x.date)} · ${x.club}`,`${ses?x.topic||'Session':x.type} · ${x.total} kids · ${x.leaders} leaders`,R.appr.get(x.id)?.status||'pending'))]:[]))}
+async function repLoad(){const d=new Date();d.setDate(d.getDate()-30);const p=x=>String(x).padStart(2,'0'),from=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+  const r=await call('listMany',{paths:['events','venues','races','approvals']});R.venues=r.venues.map(v=>v.data);R.sent=new Map(r.races.map(x=>[x.id,{...x.data,id:x.id}]));R.appr=new Map(r.approvals.map(x=>[x.id,x.data]));
+  R.evs=r.events.map(e=>({...e.data,id:e.id})).filter(e=>e.date<=today()&&e.date>=from&&e.status!=='cancelled'&&e.status!=='rejected').sort((a,b)=>b.date.localeCompare(a.date))}
+$('toRep').addEventListener('click',async()=>{try{await repLoad();const f=R.evs.find(e=>!R.sent.has(rid(e)))||R.evs[0];R.kind=f?.type==='session'?'session':'race';showPanel('rep');repPick(f?.id)}catch(x){if(token)pop('err','Can’t open',null,x.message)}});
+const onSeg=(id,f)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('rErr').textContent='';f(b.dataset.v)}});
+onSeg('rKind',v=>{if(v!==R.kind){R.kind=v;repPick()}});onSeg('rType',v=>{R.type=v;repPaint()});onSeg('rWords',v=>{R.words=v;repPaint()});onSeg('rTopic',v=>{R.topic=v;repPaint();if(v===OTHER)$('rTopicO').focus()});
+$('rTopicO').addEventListener('input',()=>{R.topic=$('rTopicO').value.trim()||OTHER});$('rEv').addEventListener('change',()=>repPick($('rEv').value));['rNB','rNG'].forEach(i=>$(i).addEventListener('input',repTotals));
+$('rGo').addEventListener('click',async()=>{const er=$('rErr'),ses=R.kind==='session',e=R.ev;er.textContent='';if(!e)return;
+  if(ses&&(!R.topic||R.topic===OTHER)){er.textContent='Say what the session was.';return}
+  const id=rid(e);if(R.appr.get(id)?.status==='approved'){er.textContent='This report is already approved.';return}
+  if(R.n&&!R.n.total&&!num('rNB')&&!num('rNG')){er.textContent='Nobody is checked in yet. Scan the cards, or type the kids without a QR card.';return}
+  try{await call('set',{path:'races/'+id,data:{eventId:e.id,type:ses?'Session':R.type,topic:ses?R.topic:'',owner:$('rOwner').value,newBoys:num('rNB'),newGirls:num('rNG'),winners:ses?0:num('rWin'),words:R.words}});
+    pop('ok',ses?'Session report sent':'Race report sent',e.venue,'An admin will approve it.');await repLoad();repPick(e.id)}
+  catch(x){if(token)er.textContent=x.message}});
 
 /* ---------- marking ---------- */
 let audio=null,popT=0;
