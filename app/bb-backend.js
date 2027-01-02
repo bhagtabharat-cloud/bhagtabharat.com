@@ -18,7 +18,7 @@ async function call(action,body){
   return j.result}finally{done?.()}}
 window.bbCall=call;
 /* Every list the page needs comes in one request. What this browser saw last time is shown at once meanwhile. */
-const FIRST=['events','venues','races','approvals','people','upcoming'];
+const FIRST=['events','venues','races','approvals','upcoming'];
 const store=window.bbStore({call,key:'hub',change:paths=>paths.forEach(p=>(subs.get(p)||[]).forEach(f=>f.ok(snap(store.docs(p)))))});
 window.bbData=store;let synced=0;
 async function sync(paths){paths=paths||[...new Set([...FIRST,...subs.keys()])];synced=Date.now();await store.sync(paths);const m=store.me;

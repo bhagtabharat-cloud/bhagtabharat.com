@@ -93,7 +93,7 @@ const clubOf=()=>venues.find(v=>v.name===$('pClub').value);
 const place=window.bbPlace({addr:$('pAddr'),gps:$('pGps'),out:$('pGpsOut'),call,area:()=>clubOf()?.area||''});
 function kind(){const race=$('pType').value==='race';$('pCats').hidden=!race;$('pTopicL').hidden=race;$('pTopicOL').hidden=race||$('pTopic').value!=='__other'}
 function kindFromDate(){const d=$('pDate').value;if(d&&!kindPicked)$('pType').value=new Date(d+'T12:00').getDay()===0?'race':'session';kind()}
-function lastPlace(){const c=$('pClub').value;if(c===placeFor)return;placeFor=c;const e=planned.find(x=>x.venue===c&&x.status!=='rejected'&&(x.address||x.lat!=null));place.set(e?.address,e?.lat,e?.lng)}
+function lastPlace(){const c=$('pClub').value;if(c===placeFor)return;placeFor=c;const v=clubOf(),e=v?.lat!=null?v:planned.find(x=>x.venue===c&&x.status!=='rejected'&&(x.address||x.lat!=null));place.set(e?.address,e?.lat,e?.lng);place.usual(v)}
 $('pType').addEventListener('change',()=>{kindPicked=true;kind()});$('pTopic').addEventListener('change',kind);$('pDate').addEventListener('change',kindFromDate);$('pClub').addEventListener('change',lastPlace);
 $('here').addEventListener('click',()=>window.bbPlace.here(place,$('pGpsOut')));
 function showPanel(id){stopCam();$('ev').hidden=$('mark').hidden=$('msgBox').hidden=$('more').hidden=true;PANELS.forEach(p=>{$(p).hidden=p!==id});scrollTo(0,0)}
@@ -134,7 +134,7 @@ document.querySelector('#plan form').addEventListener('submit',async e=>{
   try{
     usePlans();const old=planned.find(e=>e.id===id);
     if(old){bad(['cancelled','rejected'].includes(old.status)?`This ${race?'race':'session'} was ${old.status}. Ask an admin to open it again.`:`This ${race?'race':'session'} is already planned. To change it, use Team Hub.`);return}
-    await data.save('set',{path,data:{date,type,venue:c.name,area:c.area,time:$('pTime').value,categories,topic,address:$('pAddr').value.trim(),lat:g?.lat??null,lng:g?.lng??null}},LISTS);
+    await data.save('set',{path,data:{date,type,venue:c.name,area:c.area,time:$('pTime').value,categories,topic,address:$('pAddr').value.trim(),lat:g?.lat??null,lng:g?.lng??null,keepPlace:place.keep}},LISTS);
     closePlan();pop('ok',race?'Race planned':'Session planned',c.name,new Date(date+'T12:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+(me?.admin?'':'. An admin will approve it.'));
   }catch(x){if(token)bad(x.message)}
   finally{$('pGo').disabled=false;$('pGo').textContent='Save activity'}
