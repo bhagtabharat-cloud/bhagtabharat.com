@@ -22,15 +22,15 @@ function group(rs,keys){const m=new Map();
  return[...m.values()].map(c=>({...c,s:c.b+c.g?c.g/(c.b+c.g)*100:0}))}
 const club=r=>/^(New|Old) Gurgaon$/.test(r.c)?[]:[[r.c,r.a]];   // three reports have no club name
 const by=(...f)=>(x,y)=>{for(const g of f){const d=g(y)-g(x);if(d)return d}return x.n.localeCompare(y.n)};
-// kind: club or capt. Rows: {n,a,v,u,x}
-const kids=l=>l.sort(by(c=>c.k)).map(c=>({...c,v:fmt(c.k),u:'kids participated',x:races(c.r)}));
-const led=l=>l.sort(by(c=>c.r,c=>c.k)).map(c=>({...c,v:c.r,u:c.r==1?'race led':'races led',x:fmt(c.k)+' kids'}));
-const girls=(l,min)=>l.filter(c=>c.r>=min&&c.g).sort(by(c=>c.s,c=>c.g)).map(c=>({...c,v:Math.round(c.s)+'%',u:'girls',x:fmt(c.g)+' girls in '+races(c.r)}));
+// kind: club or capt. Rows: name, area, value, and the words after the value
+const kids=l=>l.sort(by(c=>c.k)).map(c=>({...c,v:fmt(c.k),x:'kids participated in '+races(c.r)}));
+const led=l=>l.sort(by(c=>c.r,c=>c.k)).map(c=>({...c,v:c.r,x:(c.r==1?'race':'races')+' led, with '+fmt(c.k)+' kids'}));
+const girls=(l,min)=>l.filter(c=>c.r>=min&&c.g).sort(by(c=>c.s,c=>c.g)).map(c=>({...c,v:Math.round(c.s)+'%',x:'girls: '+fmt(c.g)+' girls in '+races(c.r)}));
 function sets(R,today){
  const t=new Date(today+'T00:00:00Z');t.setUTCMonth(t.getUTCMonth()-3);
  const from=t.toISOString().slice(0,10),yr=String(today.slice(5,7)<'04'?today.slice(0,4)-1:+today.slice(0,4));   // last year stays up until March ends
  const q=R.filter(r=>r.d>=from&&r.d<=today),y=R.filter(r=>r.d.startsWith(yr)&&r.d<=today);
- const big=y.filter(r=>club(r).length).sort((a,b)=>b.n-a.n).filter((r,i,a)=>a.findIndex(z=>z.c==r.c&&z.a==r.a)==i).map(r=>({n:r.c,a:r.a,v:fmt(r.n),u:'kids in one day',x:day(r.d)}));
+ const big=y.filter(r=>club(r).length).sort((a,b)=>b.n-a.n).filter((r,i,a)=>a.findIndex(z=>z.c==r.c&&z.a==r.a)==i).map(r=>({n:r.c,a:r.a,v:fmt(r.n),x:'kids on '+day(r.d)}));
  const yn=yr==today.slice(0,4)?'since 1 January '+yr:'from January to December '+yr;
  const out=[
   {t:'Last 3 months',note:`Races from ${day(from)} to ${day(today)}. Girls' share counts clubs with at least ${MIN.q} races.`,c:[
@@ -43,7 +43,7 @@ function sets(R,today){
 const where=x=>x.n==x.a?'':esc(x.a);
 function card([kind,title,l]){
  const w=l[0],place=i=>l.findIndex(z=>z.v==l[i].v)+1;
- return`<article class="hc ${kind}"><div class="ht"><h3>${esc(title)}</h3><p class="hn">${esc(w.n)}</p><p class="ha">${where(w)||'&nbsp;'}</p><p class="hv"><b>${w.v}</b> ${w.u}</p><p class="hx">${w.x}</p></div>`+
+ return`<article class="hc ${kind}"><div class="ht"><h3>${esc(title)}</h3><p class="hn">${esc(w.n)}</p><p class="ha">${where(w)||'&nbsp;'}</p><p class="hv"><b>${w.v}</b> ${w.x}</p></div>`+
   `<ol>${l.slice(1,3).map((x,i)=>`<li><i>${place(i+1)}</i><span><b>${esc(x.n)}</b>${where(x)?`<small>${where(x)}</small>`:''}</span><strong>${x.v}</strong></li>`).join('')}</ol></article>`}
 let timer=0;const mouse=matchMedia('(hover:hover)').matches;   // a tap on a phone must not hold the cards still
 window.bbHeroes=function(){
