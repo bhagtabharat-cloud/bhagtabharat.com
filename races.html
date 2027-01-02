@@ -75,6 +75,11 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
 .tabs{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
 .tabs button{font:inherit;font-weight:700;border:1px solid #ffffff66;background:none;color:#fff;padding:0 18px;min-height:44px;border-radius:999px;cursor:pointer}
 .tabs button[aria-selected=true]{background:#fff;color:#05612b;border-color:#fff}
+.champs{margin-top:12px}.champs[hidden]{display:none}.chh{display:flex;align-items:center;gap:10px;margin:0;font-weight:800;font-size:15px}.cstop{font:inherit;font-weight:600;font-size:13px;background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;min-height:32px;padding:0 8px}
+.cstage{display:grid}.cset{grid-area:1/1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;visibility:hidden;opacity:0;transition:opacity .45s,visibility .45s}.cset.on{visibility:visible;opacity:1}
+.cm{border:1.5px solid #8fe0ae;border-radius:12px;background:#043d1b73;padding:8px 14px 9px;line-height:1.35}.cm.capt{border-color:var(--sun)}.cm small{display:block;font-size:13px;color:#c9f2d6}.cm.capt small{color:#ffd684}.cm b{display:block;font-size:21px;line-height:1.2;overflow-wrap:anywhere}.cm span{font-size:13px}
+@media(min-width:1200px){.top{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:start}.top .bar{display:contents}.top .bar img{margin-right:14px}.top .bar>div{grid-column:2}.top .cta{grid-column:4;grid-row:1}.top .tabs{grid-column:1/3;grid-row:2}.top .live{grid-column:1/3;grid-row:3;width:0;min-width:100%}.top .champs{grid-column:3;grid-row:1/4;margin:-4px 28px 0 40px}}
+@media(prefers-reduced-motion:reduce){.cset{transition:none}}
 .live{margin:12px 0 0;font-size:13px;color:#e4f3e9;min-height:1.5em}
 .top{padding-bottom:32px}
 .chips.l{margin-left:0}.filters .chips button{min-height:40px}
@@ -117,7 +122,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-o
   <button role="tab" id="t-overview" aria-controls="v-overview">Overview</button>
   <button role="tab" id="t-rankings" aria-controls="v-rankings">Rankings</button>
   <button role="tab" id="t-compare" aria-controls="v-compare">Compare</button>
-</div><p class="live" id="live" role="status"></p></div>
+</div><p class="live" id="live" role="status"></p>
+<section class="champs" id="champs" hidden aria-label="Our champions"><p class="chh">Our champions <button type="button" class="cstop">Pause</button></p><div class="cstage"></div></section></div>
 <main>
 <div id="v-overview" role="tabpanel" aria-labelledby="t-overview">
   <div class="filters">
@@ -183,6 +189,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-o
 <script src="races-data.js"></script>
 <script src="app/config.js"></script>
 <script src="live.js"></script>
+<script src="heroes.js"></script>
 <script>
 // Link to the Google Form captains fill after each race. Paste the form's "Send" link here.
 const FORM_URL = 'app/#race';
@@ -211,6 +218,7 @@ function setData(races, meta){
   if (!R.some(r => r.c==st.club && (!st.area||r.a==st.area))) st.club = '';
   $('#fArea').innerHTML = '<option value="">All areas</option>' + areas.map(a=>`<option>${a}</option>`).join('');
   $('#fArea').value = st.area;
+  window.RACES = races; bbChampsMini();
 }
 setData(window.RACES, window.META);
 function clubOpts(){

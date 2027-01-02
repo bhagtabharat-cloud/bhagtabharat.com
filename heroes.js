@@ -1,4 +1,4 @@
-// "Our champions" on the homepage: three cards at a time, in sets that take turns.
+// "Our champions" on the homepage, and a small version in the green top of the race dashboard (bbChampsMini): three cards at a time, in sets that take turns.
 // Worked out from window.RACES each time the page opens, so the leaders update with the race reports.
 // Captain = the name in the race report's Owner column. Name spellings follow the club captains' report.
 (function(){
@@ -23,21 +23,21 @@ function group(rs,keys){const m=new Map();
 const club=r=>/^(New|Old) Gurgaon$/.test(r.c)?[]:[[r.c,r.a]];   // three reports have no club name
 const by=(...f)=>(x,y)=>{for(const g of f){const d=g(y)-g(x);if(d)return d}return x.n.localeCompare(y.n)};
 // kind: club or capt. Rows: name, area, value, and the words after the value
-const kids=l=>l.sort(by(c=>c.k)).map(c=>({...c,v:fmt(c.k),x:'kids participated in '+races(c.r)}));
-const led=l=>l.sort(by(c=>c.r,c=>c.k)).map(c=>({...c,v:c.r,x:(c.r==1?'race':'races')+' led, with '+fmt(c.k)+' kids'}));
-const girls=(l,min)=>l.filter(c=>c.r>=min&&c.g).sort(by(c=>c.s,c=>c.g)).map(c=>({...c,v:Math.round(c.s)+'%',x:'girls: '+fmt(c.g)+' girls in '+races(c.r)}));
+const kids=l=>l.sort(by(c=>c.k)).map(c=>({...c,v:fmt(c.k),x:'kids participated in '+races(c.r),m:fmt(c.k)+' kids'}));
+const led=l=>l.sort(by(c=>c.r,c=>c.k)).map(c=>({...c,v:c.r,x:(c.r==1?'race':'races')+' led, with '+fmt(c.k)+' kids',m:races(c.r)+' led'}));
+const girls=(l,min)=>l.filter(c=>c.r>=min&&c.g).sort(by(c=>c.s,c=>c.g)).map(c=>({...c,v:Math.round(c.s)+'%',x:'girls: '+fmt(c.g)+' girls in '+races(c.r),m:Math.round(c.s)+'% girls'}));
 function sets(R,today){
  const t=new Date(today+'T00:00:00Z');t.setUTCMonth(t.getUTCMonth()-3);
  const from=t.toISOString().slice(0,10),yr=String(today.slice(5,7)<'04'?today.slice(0,4)-1:+today.slice(0,4));   // last year stays up until March ends
  const q=R.filter(r=>r.d>=from&&r.d<=today),y=R.filter(r=>r.d.startsWith(yr)&&r.d<=today);
- const big=y.filter(r=>club(r).length).sort((a,b)=>b.n-a.n).filter((r,i,a)=>a.findIndex(z=>z.c==r.c&&z.a==r.a)==i).map(r=>({n:r.c,a:r.a,v:fmt(r.n),x:'kids on '+day(r.d)}));
+ const big=y.filter(r=>club(r).length).sort((a,b)=>b.n-a.n).filter((r,i,a)=>a.findIndex(z=>z.c==r.c&&z.a==r.a)==i).map(r=>({n:r.c,a:r.a,v:fmt(r.n),x:'kids on '+day(r.d),m:fmt(r.n)+' kids on '+day(r.d),dated:1}));
  const yn=yr==today.slice(0,4)?'since 1 January '+yr:'from January to December '+yr;
  const out=[
-  {t:'Last 3 months',note:`Races from ${day(from)} to ${day(today)}. Girls' share counts clubs with at least ${MIN.q} races.`,c:[
+  {t:'Last 3 months',p:'in the last 3 months',note:`Races from ${day(from)} to ${day(today)}. Girls' share counts clubs with at least ${MIN.q} races.`,c:[
    ['club','Club with the most kids',kids(group(q,club))],['club',"Girls' champion club",girls(group(q,club),MIN.q)],['capt','Captain with the most races',led(group(q,captains))]]},
-  {t:'Year '+yr,note:`Races ${yn}. Girls' share counts clubs with at least ${MIN.y} races.`,c:[
+  {t:'Year '+yr,p:'in '+yr,note:`Races ${yn}. Girls' share counts clubs with at least ${MIN.y} races.`,c:[
    ['club','Club with the most kids',kids(group(y,club))],['club',"Girls' champion club",girls(group(y,club),MIN.y)],['capt','Captain with the most races',led(group(y,captains))]]},
-  {t:'Special champions',note:`Races ${yn}. Girls' share counts captains who led at least ${MIN.y} races.`,c:[
+  {t:'Special champions',p:'in '+yr,note:`Races ${yn}. Girls' share counts captains who led at least ${MIN.y} races.`,c:[
    ['capt','Captain with the most kids',kids(group(y,captains))],['capt',"Girls' champion captain",girls(group(y,captains),MIN.y)],['club','Biggest race day',big]]}];
  return out.map(s=>({...s,c:s.c.filter(c=>c[2].length)})).filter(s=>s.c.length==3)}
 const where=x=>x.n==x.a?'':esc(x.a);
@@ -60,4 +60,20 @@ window.bbHeroes=function(){
  stop.onclick=()=>{play=!play;label();if(play)show((at+1)%S.length)};
  timer=setInterval(()=>{if(play&&!document.hidden&&!(mouse&&stage.matches(':hover')))show((at+1)%S.length)},EVERY);
  label();show(0)};
+// Small version: winners only, three at a time (one on phones). The period is part of every line, so it can't be mixed up with the dashboard's own filter.
+let mini=0,last='',playing=!matchMedia('(prefers-reduced-motion:reduce)').matches;const wide=matchMedia('(min-width:700px)');
+window.bbChampsMini=function(){
+ const box=document.getElementById('champs');if(!box)return;
+ const all=sets(window.RACES||[],new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})).flatMap(s=>s.c.map(([kind,title,l])=>({kind,title,w:l[0],p:s.p})));
+ const size=wide.matches?3:1,key=size+JSON.stringify(all);if(key===last)return;last=key;   // same champions after a live check: don't jump back to the first card
+ box.hidden=!all.length;clearInterval(mini);if(!all.length)return;
+ const g=[];for(let i=0;i<all.length;i+=size)g.push(all.slice(i,i+size));
+ const stage=box.querySelector('.cstage'),stop=box.querySelector('.cstop');
+ stage.innerHTML=g.map(x=>`<div class="cset">${x.map(({kind,title,w,p})=>`<div class="cm ${kind}"><small>${esc(title)}</small><b>${esc(w.n)}</b><span>${where(w)?where(w)+'<br>':''}${esc(w.m)}${w.dated?'':' '+p}</span></div>`).join('')}</div>`).join('');
+ let at=0;const show=i=>{at=i;[...stage.children].forEach((e,j)=>e.classList.toggle('on',j==i))};
+ const label=()=>{stop.textContent=playing?'Pause':'Play'};
+ stop.onclick=()=>{playing=!playing;label();if(playing)show((at+1)%g.length)};
+ mini=setInterval(()=>{if(playing&&!document.hidden&&!(mouse&&stage.matches(':hover')))show((at+1)%g.length)},size==3?EVERY:5000);
+ label();show(0)};
+wide.addEventListener('change',()=>window.bbChampsMini());
 })();
