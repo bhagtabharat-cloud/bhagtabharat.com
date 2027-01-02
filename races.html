@@ -105,6 +105,11 @@ i.sw,i.bar,.pair>.bar{background:var(--k)}#v-compare .legend{flex-wrap:wrap;gap:
 .slots{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.slot{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute);font-weight:700}.slot>div{display:flex;align-items:center;justify-content:space-between;min-height:22px}
 .filters .slot label{flex-direction:row;align-items:center;gap:0}.slot button{font:inherit;font-size:18px;line-height:1;border:0;background:none;color:var(--mute);cursor:pointer;width:32px;height:24px;border-radius:6px}.slot button:hover{background:var(--soft);color:var(--ink)}
 .add{font:inherit;font-weight:700;border:1px dashed var(--g);color:var(--gt);background:none;border-radius:10px;padding:0 16px;min-height:38px;cursor:pointer}.add:hover{background:var(--soft)}
+.add.every{border-style:solid;border-color:var(--line)}.allof{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:40px}.allof b{font-size:16px}
+.ev{list-style:none;margin:0;padding:0}.ev button{font:inherit;color:inherit;text-align:left;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:7px 4px;min-height:48px;cursor:pointer;display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 58px;gap:10px;align-items:center}.ev button:hover{background:var(--soft)}
+.ev small{display:block;font-weight:400;color:var(--mute);font-size:12px;line-height:1.3}.ev .nmx{font-weight:600;font-size:14px;line-height:1.3;overflow-wrap:anywhere}.ev .v{text-align:right;font-weight:600}.ev .t{height:10px}.ev .t i{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--g) 50%,var(--card))}
+.ev.best .t{height:14px}.ev.best .t i{background:var(--g)}.ev.best .nmx{font-weight:800;font-size:15px}.ev.best .v{font-weight:800;font-size:18px}.evh{margin:22px 0 6px;font-size:14px;color:var(--mute)}.evh.a{color:var(--gt);margin-top:0}
+@media(min-width:900px){.ev.rest{columns:2;column-gap:36px}.ev.rest li{break-inside:avoid}}@media(max-width:600px){.ev button{grid-template-columns:minmax(0,120px) minmax(0,1fr) 50px}}
 .shine{margin:14px 0 0;padding:0;list-style:none}.shine li{margin-top:6px}
 .cmp{position:relative;height:230px;margin:22px 0 0 40px;border-bottom:1px solid var(--line);display:flex;gap:6px}
 .cmp .gl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.cmp .gl span{position:absolute;right:100%;margin-right:6px;top:-9px;font-size:11px;color:var(--mute)}
@@ -115,7 +120,7 @@ i.sw,i.bar,.pair>.bar{background:var(--k)}#v-compare .legend{flex-wrap:wrap;gap:
 .pick button{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer}
 .pick button:hover{background:var(--soft)}.pick button[aria-pressed=true]{background:var(--soft);border-color:var(--g);box-shadow:inset 0 -3px 0 var(--g);color:var(--gt)}
 #cBody .two{align-items:stretch}
-.plot{overflow-x:auto;position:relative}.plot>div{min-width:var(--min)}.cmpTop{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.cmpTop.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.cmpTop>*{min-width:0}.cmpTop .trend{display:flex;flex-direction:column;position:relative}.trend{scroll-margin-top:90px}.trend>*{flex:none}.trend>.plot{flex:1 0 auto;display:flex;flex-direction:column}.trend .cmp{flex:1 0 280px}.trend .toggle{position:absolute;right:18px}.trend h2{padding-right:96px}
+.plot{overflow-x:auto;position:relative}.plot>div{min-width:var(--min)}.cmpTop{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.cmpTop.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.cmpTop>*{min-width:0}.cmpTop .trend{display:flex;flex-direction:column;position:relative}.trend{scroll-margin-top:90px;position:relative}.trend>*{flex:none}.trend>.plot{flex:1 0 auto;display:flex;flex-direction:column}.trend .cmp{flex:1 0 280px}.trend .toggle{position:absolute;right:18px}.trend h2{padding-right:96px}
 .vs{table-layout:fixed;min-width:var(--min)}.vs th:first-child{width:var(--first)}.vs th small{display:block;font-weight:400;font-size:12px;color:var(--mute)}.vs tr>:first-child{position:sticky;left:0;background:var(--card);z-index:1}.wide .vs td+td{font-size:17px}.vs td+td small{white-space:normal}.many .cmp,.many .xl{gap:14px}.many .bar{flex-basis:16px!important}
 .vs th{overflow-wrap:anywhere;white-space:normal;cursor:default;font-size:15px;color:var(--ink);vertical-align:bottom}.vs th i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .vs td{padding:9px 8px}.vs td+td{font-size:19px;white-space:nowrap}.vs td.win{font-weight:800}.vs td.win::after{content:" ▲";font-size:12px;color:var(--gt)}.vs td small{display:block;font-size:12px;color:var(--mute);font-weight:400}
@@ -601,14 +606,14 @@ $('#rPer').onchange = e => { rk.per = e.target.value; drawRank(); };
 // ---- compare ----
 // Up to MAXC areas, clubs or captains. sel: {k: key, c: colour}; a pick keeps its colour when others come and go.
 const MAXC = 5;
-const cp = {mode:'area', sels:{area:[], club:[], capt:[]}, per:'fy', by:'m', meas:'avg', table:false};
+const cp = {every:false, mode:'area', sels:{area:[], club:[], capt:[]}, per:'fy', by:'m', meas:'avg', table:false};
 // Captains: same names and spellings as "Our champions" (heroes.js). The same name in two regions stays two people.
 const cKeys = r => cp.mode=='area' ? [r.a] : cp.mode=='club' ? [clubKey(r)] : bbCaptains(r).map(([n,g]) => g+'|'+n);
 let shared = new Set();   // captain names used in more than one region
 const cName = k => { const [g,n] = k.split('|'); return !n ? k : cp.mode=='capt' && shared.has(n) ? `${n} (${g})` : n; };
 const cFrom = () => cp.per=='all' ? M.first.slice(0,7) : cp.per=='fy' ? '2026-04' : addM(lastMonth,-2);
 const FIRST = {area:['Gurgaon','Hisar'], club:['Gurgaon|Phase 1','Hisar|Shiv Colony'], capt:[]};
-const WORD = {area:'Area', club:'Club', capt:'Captain'};
+const WORD = {area:'Area', club:'Club', capt:'Captain'}, MANY = {area:'areas', club:'clubs', capt:'captains'};
 function cOpts(){
   const size = new Map(); R.forEach(r => cKeys(r).forEach(k => size.set(k, (size.get(k)||0) + (r.d.slice(0,7)>=cFrom() ? r.n : 0))));
   const ks = [...size.keys()].sort((a,b) => a.localeCompare(b));
@@ -618,10 +623,17 @@ function cOpts(){
   const free = k => ks.includes(k) && !sel.some(s => s.k==k);
   cp.add = () => { const k = (sel.length<2 && FIRST[cp.mode].find(free)) || big.find(free), c = [0,1,2,3,4].find(c => !sel.some(s => s.c==c)); if (k && sel.length<MAXC) sel.push({k, c}); return !!k; };
   while (sel.length<2 && cp.add());
+  if (cp.every) {
+    $('#cSel').innerHTML = `<div class="allof"><b>All ${MANY[cp.mode]}</b><button class="add" id="cFew">Compare a few</button></div>`;
+    $('#cFew').onclick = () => { cp.every = false; drawCmp(); $('#cAll').focus({preventScroll:true}); };
+    return sel;
+  }
   const opt = (k, me) => `<option value="${esc(k)}" ${k==me?'selected':free(k)?'':'disabled'}>${esc(cName(k))}</option>`;
   const html = me => cp.mode=='area' ? ks.map(k=>opt(k,me)).join('') : [...new Set(ks.map(k=>k.split('|')[0]))].map(a=>`<optgroup label="${esc(a)}">${ks.filter(k=>k.startsWith(a+'|')).map(k=>opt(k,me)).join('')}</optgroup>`).join('');
   $('#cSel').innerHTML = sel.map((s,i) => `<div class="slot"><div><label for="cs${i}"><i class="sw k${s.c}"></i>${WORD[cp.mode]} ${i+1}</label>${sel.length>2?`<button data-x="${i}" aria-label="Remove ${esc(cName(s.k))}">×</button>`:''}</div><select id="cs${i}">${html(s.k)}</select></div>`).join('')
-    + (sel.length<MAXC && ks.some(free) ? '<button class="add" id="cAdd">+ Add</button>' : '');
+    + (sel.length<MAXC && ks.some(free) ? '<button class="add" id="cAdd">+ Add</button>' : '')
+    + `<button class="add every" id="cAll">Select all ${MANY[cp.mode]}</button>`;
+  $('#cAll').onclick = () => { cp.every = true; drawCmp(); $('#cFew').focus({preventScroll:true}); };
   sel.forEach((s,i) => $('#cs'+i).onchange = e => { s.k = e.target.value; drawCmp(); $('#cs'+i).focus({preventScroll:true}); });
   document.querySelectorAll('#cSel [data-x]').forEach(b => b.onclick = () => { sel.splice(+b.dataset.x, 1); drawCmp(); $('#cAdd')?.focus({preventScroll:true}); });
   if ($('#cAdd')) $('#cAdd').onclick = () => { cp.add(); drawCmp(); $('#cs'+(cp.sels[cp.mode].length-1)).focus({preventScroll:true}); };
@@ -637,14 +649,26 @@ const CM = [   // what can be compared: key, name, value, words for the summary 
   ['led', 'Clubs led', c=>c.clubs, 'more clubs led', '']];
 const axis = mx => { const s=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,2500,5000].find(s=>mx/s<=4)||10000; return {step:s, hi:Math.max(s, Math.ceil(mx/s)*s)}; };
 const grid = ({step,hi},u='') => Array.from({length:Math.round(hi/step)},(_,i)=>(i+1)*step).map(v=>`<div class="gl" style="bottom:${v/hi*100}%"><span>${fmt(v)}${u}</span></div>`).join('');
+// Every name with a race in the period. Only the top 5 are in order; the rest are A to Z, so nobody is shown as last.
+function everyone(title, f, u, tabs, sum){
+  const rs = R.filter(r => r.d.slice(0,7)>=cFrom()), ks = [...new Set(rs.flatMap(cKeys))], min = ['avg','gs','l'].includes(cp.meas) ? 4 : 1;
+  const all = ks.map(k => { const t = sum(rs.filter(r => cKeys(r).includes(k)), () => 1).get(1); return {k, t, v: cp.meas=='gs' && !(t.b+t.g) ? null : f(t)}; });
+  const best = all.filter(x => x.v && x.t.r>=min).sort((a,b) => b.v-a.v || b.t.n-a.t.n).slice(0,5), mx = Math.max(1, ...all.map(x => x.v||0));
+  const rest = all.filter(x => !best.includes(x)).sort((a,b) => cName(a.k).localeCompare(cName(b.k)));
+  const li = ({k,t,v}) => { const n = cName(k), g = k.includes('|') && !n.endsWith(')') ? esc(k.split('|')[0])+' · ' : '';
+    return `<li><button data-one="${esc(k)}"><span class="nmx">${esc(n)}<small>${g}${races(t.r)}</small></span><span class="t"><i style="width:${(v||0)/mx*100}%"></i></span><span class="v">${v===null?'–':fmt(v)+u}</span></button></li>`; };
+  return `<h2>${title}, all ${all.length} ${MANY[cp.mode]}</h2><p class="sub">${perName(cFrom())} to ${perName(lastMonth)}. Everyone with a race in this period. Tap a name to compare it with others.</p>${tabs}
+    ${best.length?`<h3 class="evh a">Top ${best.length}${min>1?` (with ${min} races or more)`:''}</h3><ul class="ev best">${best.map(li).join('')}</ul>`:''}
+    ${rest.length?`<h3 class="evh">${best.length?'Everyone else':'Everyone'}, A to Z</h3><ul class="ev rest">${rest.map(li).join('')}</ul>`:''}`;
+}
 function drawCmp(){
   const ms = CM.filter(m => m[0]=='clubs' ? cp.mode=='area' : m[0]=='led' ? cp.mode=='capt' : true);
   if (!ms.some(m => m[0]==cp.meas)) cp.meas = 'avg';
-  const sel = cOpts(), N = sel.length; press('#cMode', cp.mode); press('#cPer', cp.per);
+  const picks = cOpts(), sel = cp.every ? [{k:'*', c:2}] : picks, N = sel.length; press('#cMode', cp.mode); press('#cPer', cp.per);
   if (cp.per=='3m') cp.by = 'm';
-  const ks = sel.map(s => s.k), nm = ks.map(k => esc(cName(k))), kc = sel.map(s => 'k'+s.c);
-  const sets = ks.map(k => R.filter(r => r.d.slice(0,7)>=cFrom() && cKeys(r).includes(k)).sort((a,b)=>a.d.localeCompare(b.d)));
-  const sum = (s, key) => { const g = group(s, key); g.forEach((c,k) => c.clubs = new Set(s.filter(r=>key(r)==k).map(r=>r.c)).size); return g; };
+  const ks = sel.map(s => s.k), nm = cp.every ? ['All '+MANY[cp.mode]] : ks.map(k => esc(cName(k))), kc = sel.map(s => 'k'+s.c);
+  const sets = ks.map(k => R.filter(r => r.d.slice(0,7)>=cFrom() && (k=='*' || cKeys(r).includes(k))).sort((a,b)=>a.d.localeCompare(b.d)));
+  const sum = (s, key) => { const g = group(s, key); g.forEach((c,k) => c.clubs = new Set(s.filter(r=>key(r)==k).map(clubKey)).size); return g; };
   const tot = sets.map(s => sum(s, ()=>1).get(1));
   const legend = (x, mark='') => `<div class="legend">${nm.map((n,i)=>`<span><i class="sw ${mark} ${kc[i]}"></i>${n}${x[i]}</span>`).join('')}</div>`;
   const none = '<p class="sub">No races reported in this period.</p>';
@@ -695,15 +719,23 @@ function drawCmp(){
   const wm = Math.max(1,...who.flat().map(x=>x[1]));
   const behind = who.map((l,i) => `<div class="wh"><h3><i class="sw ${kc[i]}"></i>${nm[i]}</h3>${l.slice(0,5).map(([n,v])=>`<div class="wr"><span>${esc(n)}</span><b>${fmt(v)}</b><div class="tr"><i class="bar ${kc[i]}" style="width:${v/wm*100}%"></i></div></div>`).join('')||none}</div>`).join('');
 
-  $('#cBody').innerHTML = `
+  const pickRow = `<div class="pick" role="group" aria-label="What the graph shows">${ms.map(m=>`<button data-meas="${m[0]}" aria-pressed="${cp.meas==m[0]}">${m[1]}</button>`).join('')}</div>`;
+  const byRow = `<div class="chips" ${cp.per=='3m'?'hidden':''}><button data-by="m" aria-pressed="${cp.by=='m'}">Monthly</button><button data-by="q" aria-pressed="${cp.by=='q'}">Quarterly</button></div>`;
+  $('#cBody').innerHTML = cp.every ? `
+  <section class="card">${everyone(mName, mf, mu, pickRow, sum)}</section>
+  <div class="two">
+    <section class="card trend"><button class="toggle" id="cTbl">${cp.table?'Show chart':'Show table'}</button><h2>All ${MANY[cp.mode]} together</h2><p class="sub">${mName}, by ${cp.by=='q'?'quarter':'month'}</p>
+    <div class="chead">${legend(tot.map(t=>t?` <b>${fmt(mf(t))}${mu}</b>`:''))}${byRow}</div>${trend}</section>
+    <section class="card"><h2>Kids reached, adding up</h2><p class="sub">Running total of kids at races in this period</p>${legend(tot.map(t=>` <b>${fmt(t?t.n:0)}</b>`))}${total}${split}</section>
+  </div>` : `
   <div class="two cmpTop${N>3?' wide':''}">
-    <section class="card"><h2>${N>3 ? N+' '+{area:'areas',club:'clubs',capt:'captains'}[cp.mode] : join(nm)}, side by side</h2><p class="sub">${perName(cFrom())} to ${perName(lastMonth)}. Click a row to see its graph.</p>
+    <section class="card"><h2>${N>3 ? N+' '+MANY[cp.mode] : join(nm)}, side by side</h2><p class="sub">${perName(cFrom())} to ${perName(lastMonth)}. Click a row to see its graph.</p>
       <div class="scroll"><table class="vs" style="--min:${N>2?96+N*80:0}px;--first:${N>2?'96px':'40%'}"><tr><th><span class="sr">Measure</span></th>${nm.map((n,i)=>`<th><i class="sw ${kc[i]}"></i>${n}${cp.mode=='capt' && !n.endsWith(')') ? `<small>${esc(ks[i].split('|')[0])}</small>` : ''}</th>`).join('')}</tr>${rows}
         <tr><td>Best month<small>by average</small></td>${best.map(b=>`<td>${b?`${ml(b[0])}<small>${fmt(Math.round(b[1].avg))} kids per race</small>`:'–'}</td>`).join('')}</tr></table></div>
       <ul class="shine">${shine}</ul></section>
     <section class="card trend"><button class="toggle" id="cTbl">${cp.table?'Show chart':'Show table'}</button><h2>${mName}, by ${cp.by=='q'?'quarter':'month'}</h2><p class="sub">Choose a tab to change the graph. A gap means no race was reported.</p>
-    <div class="pick" role="group" aria-label="What the graph shows">${ms.map(m=>`<button data-meas="${m[0]}" aria-pressed="${cp.meas==m[0]}">${m[1]}</button>`).join('')}</div>
-    <div class="chead">${legend(tot.map(t=>t?` <b>${fmt(mf(t))}${mu}</b>`:''))}<div class="chips" ${cp.per=='3m'?'hidden':''}><button data-by="m" aria-pressed="${cp.by=='m'}">Monthly</button><button data-by="q" aria-pressed="${cp.by=='q'}">Quarterly</button></div></div>
+    ${pickRow}
+    <div class="chead">${legend(tot.map(t=>t?` <b>${fmt(mf(t))}${mu}</b>`:''))}${byRow}</div>
     ${trend}</section>
   </div>
   <div class="two">
@@ -712,6 +744,9 @@ function drawCmp(){
     <section class="card"><h2>Kids reached, adding up</h2><p class="sub">Running total of kids at races in this period</p>${legend(tot.map(t=>` <b>${fmt(t?t.n:0)}</b>`))}${total}</section>
     <section class="card"><h2>Every race</h2><p class="sub">One dot is one race. The line is the average.</p>${legend(tot.map(t=>t?` <b>${fmt(Math.round(t.avg))}</b> on average`:''),'ring')}${dots}</section>
   </div>`;
+  document.querySelectorAll('#cBody [data-one]').forEach(b => b.onclick = () => {   // back to comparing a few, with this one among them
+    const now = cp.sels[cp.mode], k = b.dataset.one; if (!now.some(s => s.k==k)) now[0].k = k;
+    cp.every = false; drawCmp(); $('#cs'+now.findIndex(s => s.k==k)).focus({preventScroll:true}); $('#v-compare').scrollIntoView(); });
   const pick = (k, v) => { cp[k] = v; const a = document.activeElement, sel = a && a.closest('[data-meas]') ? (a.closest('.vs')?'.vs ':'.pick ')+`[data-meas=${v}]`+(a.closest('.vs')?' button':'') : a && a.dataset.by ? `[data-by=${v}]` : ''; drawCmp(); if (sel) $('#cBody '+sel)?.focus({preventScroll:true}); };
   document.querySelectorAll('#cBody [data-meas]').forEach(b => b.onclick = () => pick('meas', b.dataset.meas));
   // on a phone the graph sits below the table, so bring it into view
