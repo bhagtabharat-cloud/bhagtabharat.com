@@ -148,7 +148,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-o
 <div class="top"><div class="bar">
   <img src="img/logo.png" alt="Bhagta Bharat">
   <div><h1>Race Captain Dashboard</h1><p>Every Sunday race our captains report, in one place</p></div>
-  <a class="cta" id="formBtn" target="_blank" rel="noopener">＋ Submit race report</a>
+  <a class="cta" id="formBtn">＋ Submit race report</a>
 </div>
 <div class="tabs" role="tablist" aria-label="Dashboard pages">
   <button role="tab" id="t-overview" aria-controls="v-overview">Overview</button>
@@ -221,7 +221,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-o
 <script>for (const f of ['app/config.js','live.js','heroes.js','fresh.js']) document.write(`<script src="${f}?t=${Date.now()}"><\/script>`);</script>
 <script>
 // Link to the Google Form captains fill after each race. Paste the form's "Send" link here.
-const FORM_URL = 'app/#race';
+const FORM_URL = 'team/#race';
 try{ if(window.parent!==window && window.parent.BB_SOURCE==='live' && window.parent.RACES){ window.RACES=window.parent.RACES; window.META=window.parent.META; } }catch(e){}
 let R, M, lastMonth, areas;
 const $ = s => document.querySelector(s);

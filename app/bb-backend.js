@@ -6,7 +6,7 @@ let token=localStorage.getItem(TK),meInfo=null,signedIn=null,waiting=null;
 const QUIET={sync:1,checkMany:1,roster:1,me:1,listMany:1,allUpcoming:1,find:1,geocode:1};   // background loading: no spinner on the last tapped button
 const OPEN={requestCode:1,verifyCode:1,captainSignIn:1};   // the only calls that work before signing in
 async function call(action,body){
-  if(!API||/PASTE_/.test(API))throw Object.assign(new Error('The app isn’t connected to the Drive sheet yet.'),{code:'not_set_up'});
+  if(!API||/PASTE_/.test(API))throw Object.assign(new Error('This page isn’t connected to the Drive sheet yet.'),{code:'not_set_up'});
   // Anything else waits for the sign-in, so a late "please sign in" reply can't wipe what someone is typing.
   if(!token&&!OPEN[action]){if(meInfo)throw Object.assign(new Error('Please sign in again.'),{code:'signed_out'});await ensureMe()}
   const used=token,done=QUIET[action]?null:window.bbBusy?.();
@@ -38,7 +38,7 @@ function showLogin(msg){
   let w=document.getElementById('bbLogin');if(w)w.remove();
   if(!document.getElementById('bbCss')){const s=document.createElement('style');s.id='bbCss';s.textContent=css;document.head.appendChild(s)}
   w=el(`<div id="bbLogin" role="dialog" aria-modal="true" aria-labelledby="bbLt"><form class="box" novalidate>
-    <img src="logo.png" alt="Bhagta Bharat" style="display:block;height:64px;margin:0 auto 10px">
+    <img src="../app/logo.png" alt="Bhagta Bharat" style="display:block;height:64px;margin:0 auto 10px">
     <h2 id="bbLt" style="text-align:center">Team Hub</h2>
     <p style="text-align:center;margin-top:0"><b>For Bhagta Bharat admins and club captains only.</b></p>
     <p id="bbInfo"></p>
