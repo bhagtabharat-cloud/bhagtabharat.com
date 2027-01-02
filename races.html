@@ -57,7 +57,7 @@ th{text-align:left;font-size:12px;color:var(--mute);font-weight:700;padding:6px 
 td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 td.n,th.n{text-align:right}
 tr:hover td{background:var(--soft)}
-.scroll{overflow-x:auto}
+.scroll{overflow-x:auto;position:relative}
 .dots{display:flex;gap:3px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:inline-block}
 .dots i.on{background:var(--g)}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
@@ -70,7 +70,8 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
 .pdf:hover{background:#ff9536}.pdf:disabled{opacity:.6;cursor:progress}
 #pdfMsg{flex-basis:100%;margin:0;font-size:13px;color:var(--mute)}#pdfMsg:empty{display:none}
 .toggle{font:inherit;font-size:12px;border:1px solid var(--line);background:none;color:var(--mute);border-radius:8px;padding:3px 8px;cursor:pointer;float:right}
-:root{--ca:light-dark(#2a78d6,#3987e5);--cb:light-dark(#c85a0c,#dd7420)}
+/* five compare colours, checked for colour-blind readers; each pick keeps its colour */
+.k0{--k:light-dark(#2a78d6,#3987e5)}.k1{--k:light-dark(#c85a0c,#dd7420)}.k2{--k:light-dark(#0c6639,#12824a)}.k3{--k:light-dark(#d4a100,#ffe066)}.k4{--k:light-dark(#5a2bb8,#c3b3fa)}
 [hidden]{display:none!important}
 .tabs{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
 .tabs button{font:inherit;font-weight:700;border:1px solid #ffffff66;background:none;color:#fff;padding:0 18px;min-height:44px;border-radius:999px;cursor:pointer}
@@ -97,8 +98,11 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
 .badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .badge{background:var(--soft);border-radius:14px;padding:14px 16px}.badge i{font-style:normal;font-size:26px;line-height:1}.badge h3{margin:6px 0 2px;font-size:14px;color:var(--gt)}
 .badge b{font-size:17px;display:block;line-height:1.3}.badge p{margin:3px 0 0;font-size:13px;color:var(--mute)}
-.filters label i,.wh h3 i,.legend .ka,.legend .kb{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
-.ka{background:var(--ca)}.kb{background:var(--cb)}
+.slot i,.wh h3 i,.legend .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+i.sw,i.bar,.pair>.bar{background:var(--k)}#v-compare .legend{flex-wrap:wrap;gap:4px 14px}
+.slots{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.slot{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute);font-weight:700}.slot>div{display:flex;align-items:center;justify-content:space-between;min-height:22px}
+.filters .slot label{flex-direction:row;align-items:center;gap:0}.slot button{font:inherit;font-size:18px;line-height:1;border:0;background:none;color:var(--mute);cursor:pointer;width:32px;height:24px;border-radius:6px}.slot button:hover{background:var(--soft);color:var(--ink)}
+.add{font:inherit;font-weight:700;border:1px dashed var(--g);color:var(--gt);background:none;border-radius:10px;padding:0 16px;min-height:38px;cursor:pointer}.add:hover{background:var(--soft)}
 .shine{margin:14px 0 0;padding:0;list-style:none}.shine li{margin-top:6px}
 .cmp{position:relative;height:230px;margin:22px 0 0 40px;border-bottom:1px solid var(--line);display:flex;gap:6px}
 .cmp .gl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.cmp .gl span{position:absolute;right:100%;margin-right:6px;top:-9px;font-size:11px;color:var(--mute)}
@@ -109,25 +113,28 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
 .pick button{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer}
 .pick button:hover{background:var(--soft)}.pick button[aria-pressed=true]{background:var(--soft);border-color:var(--g);box-shadow:inset 0 -3px 0 var(--g);color:var(--gt)}
 #cBody .two{align-items:stretch}
-.cmpTop{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.cmpTop .trend{display:flex;flex-direction:column;position:relative}.trend{scroll-margin-top:90px}.trend>*{flex:none}.trend>.cmp{flex:1 0 280px}.trend .toggle{position:absolute;right:18px}.trend h2{padding-right:96px}
-.vs th{white-space:normal;cursor:default;font-size:15px;color:var(--ink);vertical-align:bottom}.vs th i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.plot{overflow-x:auto;position:relative}.plot>div{min-width:var(--min)}.cmpTop{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.cmpTop.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.cmpTop>*{min-width:0}.cmpTop .trend{display:flex;flex-direction:column;position:relative}.trend{scroll-margin-top:90px}.trend>*{flex:none}.trend>.plot{flex:1 0 auto;display:flex;flex-direction:column}.trend .cmp{flex:1 0 280px}.trend .toggle{position:absolute;right:18px}.trend h2{padding-right:96px}
+.vs{table-layout:fixed;min-width:var(--min)}.vs th:first-child{width:var(--first)}.vs th small{display:block;font-weight:400;font-size:12px;color:var(--mute)}.vs tr>:first-child{position:sticky;left:0;background:var(--card);z-index:1}.wide .vs td+td{font-size:17px}.vs td+td small{white-space:normal}.many .cmp,.many .xl{gap:14px}.many .bar{flex-basis:16px!important}
+.vs th{overflow-wrap:anywhere;white-space:normal;cursor:default;font-size:15px;color:var(--ink);vertical-align:bottom}.vs th i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .vs td{padding:9px 8px}.vs td+td{font-size:19px;white-space:nowrap}.vs td.win{font-weight:800}.vs td.win::after{content:" ▲";font-size:12px;color:var(--gt)}.vs td small{display:block;font-size:12px;color:var(--mute);font-weight:400}
 .vs button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;min-height:30px;text-align:left;cursor:pointer}.vs tr[data-meas]{cursor:pointer}.vs tr.on td{background:var(--soft)}.vs tr.on td:first-child{box-shadow:inset 4px 0 0 var(--g);font-weight:700}
 .tr{display:block;height:8px}.tr i{display:block;height:100%;border-radius:0 4px 4px 0}
 .cmp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.cmp path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-path.lka{stroke:var(--ca)}path.lkb{stroke:var(--cb)}.cmp .pair:hover{background:color-mix(in srgb,var(--mute) 9%,transparent)}
-.av{position:absolute;left:0;right:0;border-top:2px solid}.av.lka{border-color:var(--ca)}.av.lkb{border-color:var(--cb)}.av{opacity:.55}
+.cmp path{stroke:var(--k)}.cmp .pair:hover{background:color-mix(in srgb,var(--mute) 9%,transparent)}
+.av{position:absolute;left:0;right:0;border-top:2px solid var(--k);opacity:.55}
 .dot{position:absolute;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;box-shadow:0 0 0 1.5px var(--card)}.dot::after{content:"";position:absolute;inset:-7px}.dot:hover{z-index:2;transform:scale(1.4)}
-.dka{background:var(--ca)}.dkb{background:var(--card);border:2.5px solid var(--cb)}
+.dot{background:var(--k)}.dot.k1,.legend .ring.k1{background:var(--card);border:2.5px solid var(--k)}.dot.k2{border-radius:2px}.dot.k3{border-radius:1px;transform:rotate(45deg)}.dot.k3:hover{transform:rotate(45deg) scale(1.4)}.dot.k4{border-radius:2px;background:var(--card);border:2.5px solid var(--k)}
+.legend .ring{border-radius:50%}.legend .ring.k2{border-radius:2px}.legend .ring.k3{border-radius:1px;transform:rotate(45deg)}.legend .ring.k4{border-radius:2px;background:var(--card);border:2.5px solid var(--k)}
 .sp{padding:12px 0}.sp+.sp{border-top:1px solid var(--line)}.spl{display:flex;gap:2px;height:16px;margin:8px 0 6px}.spl i{border-radius:4px 0 0 4px}.spl .lt{opacity:.28;border-radius:0 4px 4px 0}
 .spt{display:flex;justify-content:space-between;font-size:14px}
-.whs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.wh h3{font-size:14px;margin:0 0 8px}.wr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:14px;margin-bottom:10px}.wr .tr{grid-column:1/-1;height:6px}
-@media(max-width:860px){.cmpTop{grid-template-columns:minmax(0,1fr)}}
+.whs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,45%),1fr));gap:20px}.wh h3{font-size:14px;margin:0 0 8px}.wr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:14px;margin-bottom:10px}.wr .tr{grid-column:1/-1;height:6px}
+@media(max-width:1199px){.cmpTop.wide{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.cmpTop,.cmpTop.wide{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.vs td+td{font-size:17px}.vs th{font-size:14px;padding:6px 4px}.vs th i{margin-right:4px}.vs td+td{padding:9px 4px}.vs td small{white-space:normal}.pick{display:grid;grid-template-columns:1fr 1fr}.pick button{padding:6px 8px;font-size:14px}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 @media(max-width:860px){.two,.hero{grid-template-columns:minmax(0,1fr)}.hero canvas{max-width:340px}}
-@media(max-width:600px){.cmp,.xl{gap:3px}#cMode{flex-basis:100%}#v-compare .filters label{flex:1 1 130px}#v-compare select{min-width:0;width:100%}.tabs button{padding:0 14px}}
+@media(max-width:600px){.cmp,.xl{gap:3px}.many .cmp,.many .xl{gap:8px}#cMode{flex-basis:100%}.slots{flex-basis:100%}.slot{flex:1 1 40%}#v-compare select{min-width:0;width:100%}.tabs button{padding:0 14px}}
 </style>
 </head>
 <body>
@@ -194,9 +201,8 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-o
 </div>
 <div id="v-compare" role="tabpanel" aria-labelledby="t-compare" hidden>
   <div class="filters">
-    <div class="chips l" id="cMode" role="group" aria-label="Compare"><button data-k="area">Areas</button><button data-k="club">Clubs</button></div>
-    <label><span><i class="ka"></i>First</span><select id="cA"></select></label>
-    <label><span><i class="kb"></i>Second</span><select id="cB"></select></label>
+    <div class="chips l" id="cMode" role="group" aria-label="Compare"><button data-k="area">Areas</button><button data-k="club">Clubs</button><button data-k="capt">Captains</button></div>
+    <div class="slots" id="cSel"></div>
     <div class="chips" id="cPer" role="group" aria-label="Period"><button data-k="3m">Last 3 months</button><button data-k="fy">Since Apr 2026</button><button data-k="all">Since Oct 2025</button></div>
   </div>
   <div id="cBody"></div>
@@ -591,17 +597,33 @@ document.querySelectorAll('#rKind button').forEach(b => b.onclick = () => { rk.k
 $('#rPer').onchange = e => { rk.per = e.target.value; drawRank(); };
 
 // ---- compare ----
-const cp = {mode:'area', A:'', B:'', per:'fy', by:'m', meas:'avg', table:false};
-const cKey = r => cp.mode=='area' ? r.a : clubKey(r);
-const cName = k => k.split('|').pop();
+// Up to MAXC areas, clubs or captains. sel: {k: key, c: colour}; a pick keeps its colour when others come and go.
+const MAXC = 5;
+const cp = {mode:'area', sels:{area:[], club:[], capt:[]}, per:'fy', by:'m', meas:'avg', table:false};
+// Captains: same names and spellings as "Our champions" (heroes.js). The same name in two regions stays two people.
+const cKeys = r => cp.mode=='area' ? [r.a] : cp.mode=='club' ? [clubKey(r)] : bbCaptains(r).map(([n,g]) => g+'|'+n);
+let shared = new Set();   // captain names used in more than one region
+const cName = k => { const [g,n] = k.split('|'); return !n ? k : cp.mode=='capt' && shared.has(n) ? `${n} (${g})` : n; };
 const cFrom = () => cp.per=='all' ? M.first.slice(0,7) : cp.per=='fy' ? '2026-04' : addM(lastMonth,-2);
+const FIRST = {area:['Gurgaon','Hisar'], club:['Gurgaon|Phase 1','Hisar|Shiv Colony'], capt:[]};
+const WORD = {area:'Area', club:'Club', capt:'Captain'};
 function cOpts(){
-  const ks = [...new Set(R.map(cKey))].sort();
-  if (!ks.includes(cp.A)) cp.A = cp.mode=='area' ? (ks.includes('Gurgaon')?'Gurgaon':ks[0]) : ks.find(k=>k=='Gurgaon|Phase 1')||ks[0];
-  if (!ks.includes(cp.B) || cp.B==cp.A) cp.B = (cp.mode=='area' ? ks.find(k=>k=='Hisar'&&k!=cp.A) : ks.find(k=>k=='Hisar|Shiv Colony'&&k!=cp.A)) || ks.find(k=>k!=cp.A);
-  const opt = (k,off) => `<option value="${esc(k)}" ${k==off?'disabled':''}>${esc(cName(k))}</option>`;
-  const html = off => cp.mode=='area' ? ks.map(k=>opt(k,off)).join('') : areas.map(a=>`<optgroup label="${esc(a)}">${ks.filter(k=>k.startsWith(a+'|')).map(k=>opt(k,off)).join('')}</optgroup>`).join('');
-  $('#cA').innerHTML = html(cp.B); $('#cB').innerHTML = html(cp.A); $('#cA').value = cp.A; $('#cB').value = cp.B;
+  const size = new Map(); R.forEach(r => cKeys(r).forEach(k => size.set(k, (size.get(k)||0) + (r.d.slice(0,7)>=cFrom() ? r.n : 0))));
+  const ks = [...size.keys()].sort((a,b) => a.localeCompare(b));
+  const seen = {}; shared = new Set(); if (cp.mode=='capt') ks.forEach(k => { const n=k.split('|')[1]; if (seen[n]) shared.add(n); seen[n]=1; });
+  const big = [...ks].sort((a,b) => size.get(b)-size.get(a));
+  const sel = cp.sels[cp.mode] = cp.sels[cp.mode].filter(s => ks.includes(s.k));
+  const free = k => ks.includes(k) && !sel.some(s => s.k==k);
+  cp.add = () => { const k = (sel.length<2 && FIRST[cp.mode].find(free)) || big.find(free), c = [0,1,2,3,4].find(c => !sel.some(s => s.c==c)); if (k && sel.length<MAXC) sel.push({k, c}); return !!k; };
+  while (sel.length<2 && cp.add());
+  const opt = (k, me) => `<option value="${esc(k)}" ${k==me?'selected':free(k)?'':'disabled'}>${esc(cName(k))}</option>`;
+  const html = me => cp.mode=='area' ? ks.map(k=>opt(k,me)).join('') : [...new Set(ks.map(k=>k.split('|')[0]))].map(a=>`<optgroup label="${esc(a)}">${ks.filter(k=>k.startsWith(a+'|')).map(k=>opt(k,me)).join('')}</optgroup>`).join('');
+  $('#cSel').innerHTML = sel.map((s,i) => `<div class="slot"><div><label for="cs${i}"><i class="sw k${s.c}"></i>${WORD[cp.mode]} ${i+1}</label>${sel.length>2?`<button data-x="${i}" aria-label="Remove ${esc(cName(s.k))}">×</button>`:''}</div><select id="cs${i}">${html(s.k)}</select></div>`).join('')
+    + (sel.length<MAXC && ks.some(free) ? '<button class="add" id="cAdd">+ Add</button>' : '');
+  sel.forEach((s,i) => $('#cs'+i).onchange = e => { s.k = e.target.value; drawCmp(); $('#cs'+i).focus({preventScroll:true}); });
+  document.querySelectorAll('#cSel [data-x]').forEach(b => b.onclick = () => { sel.splice(+b.dataset.x, 1); drawCmp(); $('#cAdd')?.focus({preventScroll:true}); });
+  if ($('#cAdd')) $('#cAdd').onclick = () => { cp.add(); drawCmp(); $('#cs'+(cp.sels[cp.mode].length-1)).focus({preventScroll:true}); };
+  return sel;
 }
 const CM = [   // what can be compared: key, name, value, words for the summary line, unit
   ['avg', 'Average kids per race', c=>Math.round(c.avg), 'more kids per race', ''],
@@ -609,29 +631,30 @@ const CM = [   // what can be compared: key, name, value, words for the summary 
   ['gs', "Girls' participation", c=>Math.round(c.gs), "a higher share of girls", '%'],
   ['r', 'Races', c=>c.r, 'more races', ''],
   ['l', 'Leaders per race', c=>Math.round(c.l/c.r), 'more leaders at each race', ''],
-  ['clubs', 'Clubs taking part', c=>c.clubs, 'more clubs taking part', '']];
+  ['clubs', 'Clubs taking part', c=>c.clubs, 'more clubs taking part', ''],
+  ['led', 'Clubs led', c=>c.clubs, 'more clubs led', '']];
 const axis = mx => { const s=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,2500,5000].find(s=>mx/s<=4)||10000; return {step:s, hi:Math.max(s, Math.ceil(mx/s)*s)}; };
 const grid = ({step,hi},u='') => Array.from({length:Math.round(hi/step)},(_,i)=>(i+1)*step).map(v=>`<div class="gl" style="bottom:${v/hi*100}%"><span>${fmt(v)}${u}</span></div>`).join('');
 function drawCmp(){
-  const ms = CM.filter(m => m[0]!='clubs' || cp.mode=='area');
+  const ms = CM.filter(m => m[0]=='clubs' ? cp.mode=='area' : m[0]=='led' ? cp.mode=='capt' : true);
   if (!ms.some(m => m[0]==cp.meas)) cp.meas = 'avg';
-  cOpts(); press('#cMode', cp.mode); press('#cPer', cp.per);
+  const sel = cOpts(), N = sel.length; press('#cMode', cp.mode); press('#cPer', cp.per);
   if (cp.per=='3m') cp.by = 'm';
-  const ks = [cp.A, cp.B], nm = ks.map(k => esc(cName(k))), kc = ['ka','kb'];
-  const sets = ks.map(k => R.filter(r => r.d.slice(0,7)>=cFrom() && cKey(r)==k).sort((a,b)=>a.d.localeCompare(b.d)));
+  const ks = sel.map(s => s.k), nm = ks.map(k => esc(cName(k))), kc = sel.map(s => 'k'+s.c);
+  const sets = ks.map(k => R.filter(r => r.d.slice(0,7)>=cFrom() && cKeys(r).includes(k)).sort((a,b)=>a.d.localeCompare(b.d)));
   const sum = (s, key) => { const g = group(s, key); g.forEach((c,k) => c.clubs = new Set(s.filter(r=>key(r)==k).map(r=>r.c)).size); return g; };
   const tot = sets.map(s => sum(s, ()=>1).get(1));
-  const legend = (x=['','']) => `<div class="legend">${nm.map((n,i)=>`<span><i class="${kc[i]}"></i>${n}${x[i]}</span>`).join('')}</div>`;
+  const legend = (x, mark='') => `<div class="legend">${nm.map((n,i)=>`<span><i class="sw ${mark} ${kc[i]}"></i>${n}${x[i]}</span>`).join('')}</div>`;
   const none = '<p class="sub">No races reported in this period.</p>';
 
   // side by side: one row per measure; choosing a row shows its graph
-  const wins = [[],[]];
-  const rows = ms.map(([k,l,f,say,u]) => { const v = tot.map(t => t?f(t):0), w = !tot[0]||!tot[1]||v[0]==v[1] ? -1 : v[0]>v[1]?0:1; if (w>=0) wins[w].push(say);
-    return `<tr class="${cp.meas==k?'on':''}" data-meas="${k}"><td><button aria-pressed="${cp.meas==k}">${l}</button></td>${v.map((x,i)=>`<td class="${w==i?'win':''}">${tot[i]?fmt(x)+u:'–'}${w==i?'<span class="sr"> (higher)</span>':''}</td>`).join('')}</tr>`; }).join('');
+  const wins = ks.map(() => []);
+  const rows = ms.map(([k,l,f,say,u]) => { const v = tot.map(t => t?f(t):0), top = Math.max(...v), w = tot.filter(Boolean).length<2 || v.filter(x => x==top).length>1 ? -1 : v.indexOf(top); if (w>=0) wins[w].push(N>2 ? say.replace(/^more /,'the most ').replace('a higher','the highest') : say);
+    return `<tr class="${cp.meas==k?'on':''}" data-meas="${k}"><td><button aria-pressed="${cp.meas==k}">${l}</button></td>${v.map((x,i)=>`<td class="${w==i?'win':''}">${tot[i]?fmt(x)+u:'–'}${w==i?'<span class="sr"> (highest)</span>':''}</td>`).join('')}</tr>`; }).join('');
   const join = a => a.length<2 ? a[0] : a.slice(0,-1).join(', ')+' and '+a.at(-1);
   const best = sets.map(s => [...group(s, r=>r.d.slice(0,7)).entries()].sort((a,b)=>b[1].avg-a[1].avg)[0]);
-  const shine = nm.map((n,i) => `<li><b>${n}</b> ${!tot[i] ? 'has no races reported in this period' : wins[i].length ? 'has '+join(wins[i])
-    : `had its best month in ${ml(best[i][0])}, with ${fmt(Math.round(best[i][1].avg))} kids per race`}.</li>`).join('');
+  const shine = nm.map((n,i) => !tot[i] ? `<li><b>${n}</b> has no races reported in this period.</li>` : wins[i].length ? `<li><b>${n}</b> has ${join(wins[i])}.</li>`
+    : `<li><b>${n}</b>: best month was ${ml(best[i][0])}, with ${fmt(Math.round(best[i][1].avg))} kids per race.</li>`).join('');
 
   // the chosen measure, by month or quarter
   const [,mName,mf,,mu] = ms.find(m => m[0]==cp.meas);
@@ -641,8 +664,8 @@ function drawCmp(){
   const bl = b => cp.by=='q' ? perName(b).slice(0,-5).replace(' to ','–') : MON[+b.slice(5)-1], yr = (b,i) => !i || b.slice(0,4)!=buckets[i-1].slice(0,4) ? '<br>'+b.slice(0,4) : '';
   const tipB = (b,j) => `<b>${perName(b)}</b><br>` + nm.map((n,i) => n+': '+(all[i][j]===null?'no race reported':fmt(all[i][j])+mu+(cp.meas=='r'?'':' ('+races(ser[i].get(b).r)+')'))).join('<br>');
   const trend = cp.table ? `<div class="scroll"><table><tr><th>${cp.by=='q'?'Quarter':'Month'}</th>${nm.map(n=>`<th class=n>${n}</th>`).join('')}</tr>${buckets.map((b,j)=>`<tr><td>${perName(b)}</td>${all.map(a=>`<td class=n>${a[j]===null?'–':fmt(a[j])+mu}</td>`).join('')}</tr>`).join('')}</table></div>`
-    : `<div class="cmp">${grid(ax,mu)}${buckets.map((b,j)=>`<div class="pair" data-tip="${esc(tipB(b,j))}">${all.map((a,i)=>`<div class="${kc[i]}" style="height:${(a[j]||0)/ax.hi*100}%">${a[j] && a.indexOf(Math.max(...a))==j?`<em>${fmt(a[j])}${mu}</em>`:''}</div>`).join('')}</div>`).join('')}</div>
-      <div class="xl cmpx">${buckets.map((b,i)=>`<span>${bl(b)}${yr(b,i)}</span>`).join('')}</div>`;
+    : `<div class="plot ${N>2?'many':''}" style="--min:${44+buckets.length*(N*6+(N>2?12:5))}px"><div class="cmp">${grid(ax,mu)}${buckets.map((b,j)=>`<div class="pair" data-tip="${esc(tipB(b,j))}">${all.map((a,i)=>`<div class="bar ${kc[i]}" style="height:${(a[j]||0)/ax.hi*100}%">${a[j] && a.indexOf(Math.max(...a))==j && (N<3 || a[j]==Math.max(...all.flat()))?`<em>${fmt(a[j])}${mu}</em>`:''}</div>`).join('')}</div>`).join('')}</div>
+      <div class="xl cmpx">${buckets.map((b,i)=>`<span>${bl(b)}${yr(b,i)}</span>`).join('')}</div></div>`;
 
   // date axis shared by the running total and the race dots
   const mons = []; for (let m=cFrom(); m<=lastMonth; m=addM(m,1)) mons.push(m);
@@ -653,28 +676,28 @@ function drawCmp(){
   const run = sets.map(s => { let n=0; return s.map(r => [X(r.d), n+=r.n]); }), axR = axis(Math.max(1, ...run.map(p => p.length ? p.at(-1)[1] : 0)));
   const path = p => { let d='M0 100'; p.forEach(([x,n]) => d+=`H${x.toFixed(2)}V${(100-n/axR.hi*100).toFixed(2)}`); return d+'H100'; };
   const upTo = (i,m) => sets[i].reduce((a,r) => a+(r.d.slice(0,7)<=m?r.n:0), 0);
-  const total = `<div class="cmp">${grid(axR)}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${run.map((p,i)=>p.length?`<path class="l${kc[i]}" d="${path(p)}"/>`:'').join('')}</svg>
+  const total = `<div class="cmp">${grid(axR)}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${run.map((p,i)=>p.length?`<path class="${kc[i]}" d="${path(p)}"/>`:'').join('')}</svg>
     ${mons.map(m=>`<div class="pair" data-tip="${esc(`<b>By the end of ${ml(m)}</b><br>`+nm.map((n,i)=>n+': '+fmt(upTo(i,m))+' kids').join('<br>'))}"></div>`).join('')}</div>${xl}`;
 
   // every race as a dot, with each side's average as a line
   const axD = axis(Math.max(1,...sets.flat().map(r=>r.n)));
-  const dots = `<div class="cmp">${grid(axD)}${tot.map((t,i)=>t?`<div class="av l${kc[i]}" style="bottom:${t.avg/axD.hi*100}%"></div>`:'').join('')}
-    ${sets.map((s,i)=>s.map(r=>`<i class="dot d${kc[i]}" style="left:${X(r.d).toFixed(2)}%;bottom:${r.n/axD.hi*100}%" data-tip="${esc(`<b>${esc(r.c)}</b>, ${dl(r.d)}<br>${fmt(r.n)} kids<br>Boys ${fmt(r.b)} · Girls ${fmt(r.g)}`)}"></i>`).join('')).join('')}</div>${xl}`;
+  const dots = `<div class="cmp">${grid(axD)}${tot.map((t,i)=>t?`<div class="av ${kc[i]}" style="bottom:${t.avg/axD.hi*100}%"></div>`:'').join('')}
+    ${sets.map((s,i)=>s.map(r=>`<i class="dot ${kc[i]}" style="left:${X(r.d).toFixed(2)}%;bottom:${r.n/axD.hi*100}%" data-tip="${esc(`<b>${esc(r.c)}</b>, ${dl(r.d)}<br>${fmt(r.n)} kids<br>Boys ${fmt(r.b)} · Girls ${fmt(r.g)}`)}"></i>`).join('')).join('')}</div>${xl}`;
 
   // girls and boys
   const split = nm.map((n,i) => { const t=tot[i]; if (!t || !(t.b+t.g)) return `<div class="sp"><b>${n}</b>${none}</div>`; const g=Math.round(t.gs);
-    return `<div class="sp"><b>${n}</b><div class="spl"><i class="${kc[i]}" style="width:${t.gs}%"></i><i class="${kc[i]} lt" style="width:${100-t.gs}%"></i></div><div class="spt"><span>Girls ${g}% · ${fmt(t.g)}</span><span>Boys ${100-g}% · ${fmt(t.b)}</span></div></div>`; }).join('');
+    return `<div class="sp"><b>${n}</b><div class="spl"><i class="bar ${kc[i]}" style="width:${t.gs}%"></i><i class="bar ${kc[i]} lt" style="width:${100-t.gs}%"></i></div><div class="spt"><span>Girls ${g}% · ${fmt(t.g)}</span><span>Boys ${100-g}% · ${fmt(t.b)}</span></div></div>`; }).join('');
 
   // who is behind the numbers: clubs of an area, or the people who led a club's races
-  const who = sets.map((s,i) => cp.mode=='area' ? [...group(s, r=>r.c).values()].sort((a,b)=>b.n-a.n).map(c=>[c.c,c.n]) : Object.entries(tot[i]?.who||{}).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])));
+  const who = sets.map((s,i) => cp.mode=='area' ? [...group(s, r=>r.c).values()].sort((a,b)=>b.n-a.n).map(c=>[c.c,c.n]) : cp.mode=='capt' ? [...group(s, clubKey).values()].sort((a,b)=>b.r-a.r||b.n-a.n).map(c=>[c.c,c.r]) : Object.entries(tot[i]?.who||{}).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])));
   const wm = Math.max(1,...who.flat().map(x=>x[1]));
-  const behind = who.map((l,i) => `<div class="wh"><h3><i class="${kc[i]}"></i>${nm[i]}</h3>${l.slice(0,5).map(([n,v])=>`<div class="wr"><span>${esc(n)}</span><b>${fmt(v)}</b><div class="tr"><i class="${kc[i]}" style="width:${v/wm*100}%"></i></div></div>`).join('')||none}</div>`).join('');
+  const behind = who.map((l,i) => `<div class="wh"><h3><i class="sw ${kc[i]}"></i>${nm[i]}</h3>${l.slice(0,5).map(([n,v])=>`<div class="wr"><span>${esc(n)}</span><b>${fmt(v)}</b><div class="tr"><i class="bar ${kc[i]}" style="width:${v/wm*100}%"></i></div></div>`).join('')||none}</div>`).join('');
 
   $('#cBody').innerHTML = `
-  <div class="two cmpTop">
-    <section class="card"><h2>${nm[0]} and ${nm[1]}, side by side</h2><p class="sub">${perName(cFrom())} to ${perName(lastMonth)}. Click a row to see its graph.</p>
-      <table class="vs"><tr><th><span class="sr">Measure</span></th>${nm.map((n,i)=>`<th><i class="${kc[i]}"></i>${n}</th>`).join('')}</tr>${rows}
-        <tr><td>Best month<small>by average</small></td>${best.map(b=>`<td>${b?`${ml(b[0])}<small>${fmt(Math.round(b[1].avg))} kids per race</small>`:'–'}</td>`).join('')}</tr></table>
+  <div class="two cmpTop${N>3?' wide':''}">
+    <section class="card"><h2>${N>3 ? N+' '+{area:'areas',club:'clubs',capt:'captains'}[cp.mode] : join(nm)}, side by side</h2><p class="sub">${perName(cFrom())} to ${perName(lastMonth)}. Click a row to see its graph.</p>
+      <div class="scroll"><table class="vs" style="--min:${N>2?96+N*80:0}px;--first:${N>2?'96px':'40%'}"><tr><th><span class="sr">Measure</span></th>${nm.map((n,i)=>`<th><i class="sw ${kc[i]}"></i>${n}${cp.mode=='capt' && !n.endsWith(')') ? `<small>${esc(ks[i].split('|')[0])}</small>` : ''}</th>`).join('')}</tr>${rows}
+        <tr><td>Best month<small>by average</small></td>${best.map(b=>`<td>${b?`${ml(b[0])}<small>${fmt(Math.round(b[1].avg))} kids per race</small>`:'–'}</td>`).join('')}</tr></table></div>
       <ul class="shine">${shine}</ul></section>
     <section class="card trend"><button class="toggle" id="cTbl">${cp.table?'Show chart':'Show table'}</button><h2>${mName}, by ${cp.by=='q'?'quarter':'month'}</h2><p class="sub">Choose a tab to change the graph. A gap means no race was reported.</p>
     <div class="pick" role="group" aria-label="What the graph shows">${ms.map(m=>`<button data-meas="${m[0]}" aria-pressed="${cp.meas==m[0]}">${m[1]}</button>`).join('')}</div>
@@ -683,9 +706,9 @@ function drawCmp(){
   </div>
   <div class="two">
     <section class="card"><h2>Girls and boys</h2><p class="sub">Share of kids at races. The darker part is girls.</p>${split}</section>
-    <section class="card"><h2>${cp.mode=='area'?'Leading clubs in each area':'Who led the races'}</h2><p class="sub">${cp.mode=='area'?'Up to 5 clubs, by total kids at races':'Up to 5 people, by races led'}</p><div class="whs">${behind}</div></section>
+    <section class="card"><h2>${{area:'Leading clubs in each area',club:'Who led the races',capt:'Clubs they led'}[cp.mode]}</h2><p class="sub">${{area:'Up to 5 clubs, by total kids at races',club:'Up to 5 people, by races led',capt:'Up to 5 clubs, by races led'}[cp.mode]}</p><div class="whs">${behind}</div></section>
     <section class="card"><h2>Kids reached, adding up</h2><p class="sub">Running total of kids at races in this period</p>${legend(tot.map(t=>` <b>${fmt(t?t.n:0)}</b>`))}${total}</section>
-    <section class="card"><h2>Every race</h2><p class="sub">One dot is one race. The line is the average.</p>${legend(tot.map(t=>t?` <b>${fmt(Math.round(t.avg))}</b> on average`:''))}${dots}</section>
+    <section class="card"><h2>Every race</h2><p class="sub">One dot is one race. The line is the average.</p>${legend(tot.map(t=>t?` <b>${fmt(Math.round(t.avg))}</b> on average`:''),'ring')}${dots}</section>
   </div>`;
   const pick = (k, v) => { cp[k] = v; const a = document.activeElement, sel = a && a.closest('[data-meas]') ? (a.closest('.vs')?'.vs ':'.pick ')+`[data-meas=${v}]`+(a.closest('.vs')?' button':'') : a && a.dataset.by ? `[data-by=${v}]` : ''; drawCmp(); if (sel) $('#cBody '+sel)?.focus({preventScroll:true}); };
   document.querySelectorAll('#cBody [data-meas]').forEach(b => b.onclick = () => pick('meas', b.dataset.meas));
@@ -696,8 +719,6 @@ function drawCmp(){
 }
 document.querySelectorAll('#cMode button').forEach(b => b.onclick = () => { cp.mode=b.dataset.k; drawCmp(); });
 document.querySelectorAll('#cPer button').forEach(b => b.onclick = () => { cp.per=b.dataset.k; drawCmp(); });
-$('#cA').onchange = e => { cp.A = e.target.value; drawCmp(); };
-$('#cB').onchange = e => { cp.B = e.target.value; drawCmp(); };
 drawRank(); drawCmp(); showTab(location.hash.slice(1));
 clubOpts(); draw(); drawFoot();
 

@@ -60,6 +60,7 @@ window.bbHeroes=function(){
  stop.onclick=()=>{play=!play;label();if(play)show((at+1)%S.length)};
  timer=setInterval(()=>{if(play&&!document.hidden&&!(mouse&&stage.matches(':hover')))show((at+1)%S.length)},EVERY);
  label();show(0)};
+window.bbCaptains=captains;   // [name, region] pairs for a race; the Compare tab uses the same names
 // Small version: winners only, three at a time (one on phones). The period is part of every line, so it can't be mixed up with the dashboard's own filter.
 let mini=0,last='',playing=!matchMedia('(prefers-reduced-motion:reduce)').matches;const wide=matchMedia('(min-width:700px)');
 window.bbChampsMini=function(){
