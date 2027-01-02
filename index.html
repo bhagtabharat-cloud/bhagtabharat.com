@@ -579,8 +579,7 @@ thead th{background:#0a8a3f;color:#fff}
 <script src="site-data.js"></script>
 <script src="clubs-data.js"></script>
 <script src="next-races-data.js"></script>
-<script src="heroes.js"></script>
-<script src="live.js"></script>
+<script>for(const f of ['heroes.js','live.js','fresh.js'])document.write(`<script src="${f}?t=${Date.now()}"><\/script>`);</script>
 <script>
 {const CAPTAIN_FORM='app/#race';const f=document.getElementById('capForm');if(CAPTAIN_FORM&&f){f.href=CAPTAIN_FORM;f.style.display='';}}
 function bbBoot(){
@@ -780,7 +779,7 @@ function route(){
  pv.hidden=v!='project';pv.innerHTML=v=='project'?proj(h):'';
  document.title=v=='project'?P[h].name+', Bhagta Bharat':v=='races'?'Race dashboard, Bhagta Bharat':'Bhagta Bharat';
  for(const a of document.querySelectorAll('#nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')=='#'+(v=='project'?'projects':v));
- if(v=='races'&&!$('racesFrame').src)$('racesFrame').src='races.html';
+ if(v=='races'&&!$('racesFrame').src)$('racesFrame').src='races.html?t='+Date.now();
  window.scrollTo(0,0);
  animate(v=='project'?pv:$('v-'+v));
 }
