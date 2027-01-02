@@ -325,7 +325,7 @@ thead th{background:#0a8a3f;color:#fff}
 </div></aside>
 <header><div class="in">
  <a href="#home" aria-label="Bhagta Bharat home"><img class="logo" src="img/logo.png" alt="Bhagta Bharat"></a>
- <nav id="nav"><a href="#impact">Impact</a><a href="#model">Our model</a><a href="#projects">Projects</a><a href="#leaders">Leaders</a><a class="rd" href="#races">Race dashboard</a><a class="rd" href="app/#race" target="_blank" rel="noopener">Report a race</a><a class="rd" href="app/#scan" target="_blank" rel="noopener">QR attendance</a><a class="cta" href="#partner">Partner with us</a></nav>
+ <nav id="nav"><a href="#impact">Impact</a><a href="#model">Our model</a><a href="#projects">Projects</a><a href="#leaders">Leaders</a><a class="rd" href="#races">Race dashboard</a><a class="rd" href="team/#race">Report a race</a><a class="rd" href="team/#scan">QR attendance</a><a class="cta" href="#partner">Partner with us</a></nav>
 </div></header>
 
 <main>
@@ -487,7 +487,7 @@ thead th{background:#0a8a3f;color:#fff}
 
  <div id="capstrip" style="margin-top:32px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:linear-gradient(120deg,var(--gx),var(--g));color:#fff;border-radius:18px;padding:20px 24px">
   <div style="flex:1;min-width:240px"><h3 style="margin:0;color:#fff">Race captains: report your Sunday race</h3><p style="margin:4px 0 0;opacity:.88">Pick your club and race, and the numbers come from the QR check-ins. Once the admin team approves it, the race shows up on this site.</p></div>
-  <a id="capForm" class="btn" target="_blank" rel="noopener" style="background:var(--sun);color:#1b0d00;display:none">Report a race</a>
+  <a id="capForm" class="btn" style="background:var(--sun);color:#1b0d00;display:none">Report a race</a>
   <a class="btn" href="#races" style="background:#fff;color:var(--gx)">Captain dashboard</a>
  </div>
 
@@ -584,7 +584,7 @@ thead th{background:#0a8a3f;color:#fff}
 <script src="next-races-data.js"></script>
 <script>for(const f of ['heroes.js','live.js','fresh.js'])document.write(`<script src="${f}?t=${Date.now()}"><\/script>`);</script>
 <script>
-{const CAPTAIN_FORM='app/#race';const f=document.getElementById('capForm');if(CAPTAIN_FORM&&f){f.href=CAPTAIN_FORM;f.style.display='';}}
+{const CAPTAIN_FORM='team/#race';const f=document.getElementById('capForm');if(CAPTAIN_FORM&&f){f.href=CAPTAIN_FORM;f.style.display='';}}
 function bbBoot(){
 const {MON,D,GN,CAP,LOCS,AREAS}=window.BB_DATA;
 const fmt=n=>Number(n).toLocaleString('en-IN');
