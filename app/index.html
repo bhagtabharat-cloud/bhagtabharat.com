@@ -185,7 +185,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   </div>
   <p class="mute hide" id="pReadOnly">Only admins can add or change people. You can still view the list.</p>
   <div class="box" style="margin-top:14px">
-    <div class="row"><label style="flex:2 1 200px">Search<input id="pSearch" placeholder="Name, club or ID"></label>
+    <div class="row"><label style="flex:2 1 220px">Club<select id="pFClub"></select></label><label style="flex:2 1 200px">Search all clubs<input id="pSearch" placeholder="Name, ID or phone"></label>
       <label style="flex:1 1 140px">Role<select id="pFType"><option value="">All</option><option value="kid">Kids</option><option value="volunteer">Leaders</option></select></label></div>
     <p class="mute" id="pCount"></p>
     <div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Name</th><th>Club</th><th>Role</th><th>Contact</th><th></th></tr></thead><tbody id="pList"></tbody></table></div>
@@ -209,7 +209,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     <p class="mute">Each QR holds only the person's ID (for example <b>BB:GN-K-001</b>), not their phone or parent's details. Cards are standard ID size (85.6 × 54 mm), 10 per A4 page — print, cut and laminate.</p>
     <div class="row">
       <label style="flex:1 1 150px">Role<select id="cType"><option value="kid">Kids</option><option value="volunteer">Leaders</option><option value="">Everyone</option></select></label>
-      <label style="flex:1 1 150px">Club<select id="cClub"><option value="">All clubs</option></select></label>
+      <label style="flex:1 1 150px">Club<select id="cClub"></select></label>
       <button class="pri" type="button" id="pdfBtn">Download PDF</button>
     </div>
     <p class="mute" id="cMsg"></p>
@@ -292,7 +292,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
     <p class="mute" id="hMsg">Shows how many kids each club brought to each race and session (last 26 events).</p>
     <div class="scroll"><table id="hTable"></table></div></div>
 </section>
-<p class="mute" style="padding:24px 0">Everything here is saved straight to the Bhagta Bharat QR attendance sheet in Google Drive. Only emails the admins add (in the Team tab, or as a club captain email in the Clubs tab) can sign in. Club captains can mark attendance, plan races for their club (up to 60 days ahead), send their club’s race report, and see and add their own club’s kids and leaders (phone numbers show only the last 4 digits). Changing or removing people, other clubs’ data and approvals are for admins only.</p>
+<p class="mute" style="padding:24px 0">Everything here is saved straight to the Bhagta Bharat QR attendance sheet in Google Drive. Only emails the admins add (in the Team tab, or as a club captain email in the Clubs tab) can sign in. Club captains can mark attendance, plan races for their club (up to 60 days ahead), send their club’s race report, and see and add their own club’s kids and leaders (phone numbers show only the last 4 digits). Changing or removing people, other clubs’ data and approvals are for admins only. The sheet with kids’ details is private and isn’t shared with anyone.</p>
 </main>
 
 <canvas id="cv" class="hide"></canvas>
@@ -308,7 +308,7 @@ const LROLES=['Club Captain','Community Leader','Community Coach','Race Captain'
 const lab=p=>p.type==='kid'?'Kid':(p.role||'Leader');
 let db=null,user=null,dl=null,me=null,canAdmin=false,myClubs=[];
 const mineV=n=>canAdmin||!myClubs.length||myClubs.some(c=>c.toLowerCase()===String(n).toLowerCase());
-let people=new Map(),events=[],cur=null,att=new Map(),unsubAtt=null,busy=false,editId=null,hist=null;
+let people=new Map(),found=null,shown='',unsubP=null,events=[],cur=null,att=new Map(),unsubAtt=null,busy=false,editId=null,hist=null;
 
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const tm=ms=>ms?new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'';
@@ -325,7 +325,7 @@ const views=['scan','people','cards','report','race','appr','plan','club'];
 function route(){const h=location.hash.slice(1),v=document.body.classList.contains('leader')?(['race','plan','club'].includes(h)?h:h==='scan'||events.some(e=>scanable(e)&&e.date===today())?'scan':'plan'):views.includes(location.hash.slice(1))?location.hash.slice(1):'scan';
   views.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
   document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
-  if(v==='cards')setTimeout(renderCards);if(v==='report')setTimeout(renderReport);if(v==='race')setTimeout(()=>{renderRace();fillCounts()});if(v==='appr')setTimeout(renderAppr);if(v==='plan')setTimeout(renderAllUp);if(v==='club'&&!canAdmin)setTimeout(openClub);}
+  if(v==='cards'||v==='people')setTimeout(()=>{if(canAdmin)fillClubs();renderCards()});if(v==='report')setTimeout(renderReport);if(v==='race')setTimeout(()=>{renderRace();fillCounts()});if(v==='appr')setTimeout(renderAppr);if(v==='plan')setTimeout(renderAllUp);if(v==='club'&&!canAdmin)setTimeout(openClub);}
 const clubCall=(a,b)=>a==='list'&&window.bbData.docs(b.path)?Promise.resolve(window.bbData.docs(b.path)):window.bbCall(a,b);
 let clubUi=null;async function openClub(){if(!db)return;clubUi=clubUi||window.bbClub({root:$('#clubHere'),call:clubCall,me:async()=>({clubs:await user.clubs()}),main:'ind'});clubUi.open()}
 addEventListener('hashchange',route);addEventListener('bbqr',()=>{renderCards()});route();
@@ -378,23 +378,18 @@ function pop(kind,title,name,sub){const el=$('#scanPop');clearTimeout(popT);el.c
 const marks=window.bbMarks({call:(a,b)=>bbCall(a,b),key:'hub',email:()=>me||'',warn:t=>{window.bbToast('err',t);if(canAdmin)window.bbSync?.().catch(()=>{})},
   change:(n,off)=>{const e=$('#markLeft');e.textContent=window.bbLeft(n,off);e.hidden=!n}});
 const LATER='Saved on this phone. It will be sent when the internet is back.';
-async function markLeader(id,how){const ready=marks.ready(cur.id);if(!ready){busy=true;pop('busy','Saving…',id,'')}
+async function markOne(id,how){const ready=marks.ready(cur.id);if(!ready){busy=true;pop('busy','Saving…',id,'')}
   try{const r=await marks.mark(cur.id,id,how),sub=[r.club,id].filter(Boolean).join(' · ');
     pop(r.already?'warn':'ok',r.already?'Already checked in':'Checked in',r.name||id,r.later?LATER:sub);
+    if(canAdmin&&!r.already){att.set(id,late({id,how,at:Date.now(),name:r.name,club:r.club}));renderAll()}
     flash(r.already?'warn':'ok',r.already?`${r.name||id} was already checked in.`:`✓ ${r.name||id} checked in · ${sub}`)}
   catch(e){pop('err','Not checked in',id,errMsg(e));flash('err',errMsg(e))}finally{busy=false}}
 async function mark(raw,how){
   if(busy)return; if(!db)return flash('err','Not connected to the database yet.');
   if(cur&&!scanable(cur)){const m=cur.status==='cancelled'?'This race was cancelled.':cur.status==='rejected'?'This event was rejected.':`This race is on ${fdate(cur.date)}. Scanning opens on the race day.`;pop('err','Not open for scanning',cur.venue,m);return flash('err',m)}
   if(!cur){pop('err','Pick an event first','','Choose today’s event at the top, then scan.');return flash('err','Pick or create today’s event first.')}
-  const id=parse(raw),p=people.get(id);
-  if(!id)return; if(!canAdmin||!people.size)return markLeader(id,how);
-  if(!p){pop('err','Card not registered',id,'Add them on the Kids & leaders tab.');return flash('err',`“${id}” isn’t registered. Add them on the Kids & leaders tab.`)}
-  const ex=att.get(id);
-  if(ex){pop('warn','Already checked in',p.name,`${p.club||''} · at ${tm(ex.inAt)}`);flash('warn',`${p.name} was already checked in at ${tm(ex.inAt)}.`);return}
-  marks.add(cur.id,id,how);att.set(id,late({id,how,at:Date.now()}));renderAll();
-  pop('ok','Checked in',p.name,marks.offline?LATER:`${p.club||''} · ${id}`);flash('ok',`✓ ${p.name} checked in · ${p.club||''}`)}
-const late=x=>{const p=people.get(x.id)||{};return{personId:x.id,name:p.name||x.id,club:p.club||'',type:/-K-/.test(x.id)?'kid':'volunteer',inAt:x.at,inBy:me,how:x.how}};
+  const id=parse(raw);if(!id)return;return markOne(id,how)}
+const late=x=>{const p=marks.who(cur?.id,x.id)||{};return{personId:x.id,name:x.name||p.name||x.id,club:x.club||p.club||'',type:/-K-/.test(x.id)?'kid':'volunteer',inAt:x.at,inBy:me,how:x.how}};
 $('#scanPop').addEventListener('click',()=>{if(!$('#scanPop').classList.contains('busy'))$('#scanPop').className=''});
 
 $('#camIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -430,11 +425,7 @@ addEventListener('hashchange',()=>{if(location.hash&&location.hash!=='#scan')liv
 document.addEventListener('visibilitychange',()=>{if(document.hidden)liveStop()});
 $('#typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeIn').value;$('#typeIn').value='';mark(v,'typed');$('#typeIn').focus()});
 
-let findT=null;function renderHits(){if(!canAdmin)return leaderHits();const q=$('#findIn').value.trim().toLowerCase(),box=$('#hits');
-  if(q.length<2){box.innerHTML='';return}
-  const list=[...people.values()].filter(p=>p.active!==false&&(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q))).slice(0,8);
-  box.innerHTML=list.length?list.map(p=>{const a=att.get(p.id);
-    return `<div class="hit"><span><b>${esc(p.name)}</b> <span class="tag ${p.type==='kid'?'k':'v'}">${esc(lab(p))}</span><br><span class="mute">${esc(p.club)} · ${esc(p.id)}</span></span>${a?`<span class="mute">In ${tm(a.inAt)}</span>`:`<button type="button" data-mark="${esc(p.id)}">Check in</button>`}</div>`}).join(''):'<p class="mute">No match.</p>'}
+let findT=null;function renderHits(){return leaderHits()}
 $('#findIn').addEventListener('input',renderHits);
 $('#hits').addEventListener('click',async e=>{const b=e.target.closest('[data-mark]');if(!b)return;await mark(b.dataset.mark,'manual');renderHits()});
 
@@ -456,7 +447,7 @@ function showVenue(){const a=$('#evArea').value,n=$('#evVenueSel').value,isNew=n
   $('#evNameL').classList.toggle('hide',!isNew);
   const k=a+'|'+n,blank=!$('#evAddr').value&&!$('#evGps').value;if(k===placeFor&&(!blank||document.activeElement===$('#evAddr')))return;placeFor=k;
   const e=isNew?null:events.find(x=>x.venue===n&&x.status!=='rejected'&&(x.address||x.lat!=null));   // the club's last place, so it needn't be typed again
-  const from=v?.address||v?.lat!=null?v:e;place.set(from?.address,from?.lat,from?.lng)}
+  const from=v?.lat!=null?v:e;place.set(from?.address,from?.lat,from?.lng);place.usual(isNew?{address:''}:v)}
 let placeFor='';
 const place=window.bbPlace({addr:$('#evAddr'),gps:$('#evGps'),out:$('#evGpsOut'),call:window.bbCall,area:()=>$('#evArea').value});
 $('#evArea').addEventListener('change',()=>{store('bbArea',$('#evArea').value);fillVenues()});
@@ -487,8 +478,8 @@ $('#evNew').addEventListener('submit',async e=>{e.preventDefault();const em=$('#
     if(type==='session'&&!topic){em.textContent='Say what the session will be.';return}
     if(had&&['cancelled','rejected'].includes(had.status)){em.textContent=`This ${type==='race'?'race':'session'} was ${had.status}. ${canAdmin?'Change its status to Approved in the Activities tab of the sheet to open it again.':'Ask an admin to open it again.'}`;return}
     if(sel===NEWV&&canAdmin)await db.doc('venues/'+vid(area,venue)).set({area,name:venue});
-    if(!had)await db.doc('events/'+id).set({date,type,venue,area,address,lat:g?.lat??null,lng:g?.lng??null,time,categories,topic});
-    else if(canAdmin)await db.doc('events/'+id).update({...(time?{time}:{}),...(address?{address}:{}),...(g?{lat:g.lat,lng:g.lng}:{}),...(categories.length?{categories}:{}),...(topic?{topic}:{})});
+    if(!had)await db.doc('events/'+id).set({date,type,venue,area,address,lat:g?.lat??null,lng:g?.lng??null,time,categories,topic,keepPlace:place.keep});
+    else if(canAdmin)await db.doc('events/'+id).update({...(time?{time}:{}),...(address?{address}:{}),...(g?{lat:g.lat,lng:g.lng,keepPlace:place.keep}:{}),...(categories.length?{categories}:{}),...(topic?{topic}:{})});
     else if(time&&had.time!==time)await db.doc('events/'+id).update({time});
     if(date>today()){$('#evTime').value='';$('#evDate').value=today();flash('ok',`Race planned: ${fdate(date)}${time?' · report at '+hhmm(time):''} · ${venue}.${canAdmin?'':' An admin will approve it.'} On race day it’s picked for scanning automatically.`);pop('ok',type==='race'?'Race planned':'Session planned',venue,`${fdate(date)}${time?' · report at '+hhmm(time):''}`);renderEvents();return}
     store('bbEv',id);store('bbVenue',venue);pick(id);$('#evNew').classList.remove('hide');setTimeout(()=>{location.hash='#scan'},0);$('#evNew').classList.add('hide');$('#evVenue').value='';if(sel===NEWV)setTimeout(()=>{$('#evVenueSel').value=venue;showVenue()},300);flash('ok',canAdmin?'Event ready — start scanning.':'Event ready — start scanning. An admin will approve it later.');renderEvents()}
@@ -531,19 +522,19 @@ $('#aEv').addEventListener('click',async e=>{const b=e.target.closest('button');
 $('#aRace').addEventListener('click',e=>{const b=e.target.closest('button');if(b)decide(b.dataset.rok?'ok':'no',b.dataset.rok||b.dataset.rno,$('#aMsg'),b)});
 
 function pick(id){const e=events.find(x=>x.id===id);if(!e){cur=null;return}
-  if(cur?.id===id){cur=e;return}cur=e;unsubAtt?.();unsubAtt=null;att=new Map();renderAll();if(!canAdmin){if(scanable(e))marks.open(id);return}
+  if(cur?.id===id){cur=e;return}cur=e;unsubAtt?.();unsubAtt=null;att=new Map();renderAll();if(scanable(e))marks.open(id);if(!canAdmin)return;
   unsubAtt=db.collection(`events/${id}/attendance`).onSnapshot(s=>{att=new Map(s.docs.map(d=>[d.id,d.data()]));marks.pending(id).forEach(x=>{if(!att.has(x.id))att.set(x.id,late(x))});renderAll()},er=>status('No connection to the sheet. Trying again…'))}
 
 /* ---------- present list + stats ---------- */
 function counts(){let k=0,v=0;const cl=new Set();for(const a of att.values()){if(a.type==='kid'){k++;cl.add(a.club)}else v++}
-  const reg=[...people.values()].filter(p=>p.type==='kid'&&p.active!==false).length;return{k,v,c:cl.size,reg}}
-function statHtml(c){return `<div class="stat hot"><b>${c.k}</b>Kids checked in</div><div class="stat"><b>${c.v}</b>Leaders</div><div class="stat"><b>${c.c}</b>Clubs present</div><div class="stat"><b>${c.reg?Math.round(c.k/c.reg*100):0}%</b>of ${c.reg} registered kids</div>`}
+  const reg=clubInfo(cur?.venue)?.kids||0;return{k,v,c:cl.size,reg}}
+function statHtml(c){return `<div class="stat hot"><b>${c.k}</b>Kids checked in</div><div class="stat"><b>${c.v}</b>Leaders</div><div class="stat"><b>${c.c}</b>Clubs present</div><div class="stat"><b>${c.reg?Math.round(c.k/c.reg*100):0}%</b>of ${c.reg} kids registered in this club</div>`}
 function renderPresent(){
   $('#stats').innerHTML=cur?statHtml(counts()):'';
   const f=$('#listF').value;
   let rows=[...att.values()];if(f!=='all')rows=rows.filter(a=>a.type===f);
   rows.sort((a,b)=>(b.inAt||0)-(a.inAt||0));
-  $('#present').innerHTML=rows.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.club)}</td><td><span class="tag ${a.type==='kid'?'k':'v'}">${esc(a.type==='kid'?'Kid':lab(people.get(a.personId)||a))}</span></td><td>${tm(a.inAt)}</td><td><button type="button" data-undo="${esc(a.personId)}">Undo</button></td></tr>`).join('');
+  $('#present').innerHTML=rows.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.club)}</td><td><span class="tag ${a.type==='kid'?'k':'v'}">${esc(lab(a))}</span></td><td>${tm(a.inAt)}</td><td><button type="button" data-undo="${esc(a.personId)}">Undo</button></td></tr>`).join('');
   $('#presentEmpty').textContent=!cur?'Pick an event to see who is here.':rows.length?'':'Nobody checked in yet.'}
 $('#listF').addEventListener('change',renderPresent);
 $('#present').addEventListener('click',async e=>{const b=e.target.closest('[data-undo]');if(!b)return;
@@ -552,18 +543,28 @@ $('#present').addEventListener('click',async e=>{const b=e.target.closest('[data
   try{await db.doc(`events/${cur.id}/attendance/${id}`).delete();flash('ok',`Removed ${a.name} from this event.`)}catch(er){flash('err',errMsg(er))}});
 
 /* ---------- people ---------- */
+const clubInfo=n=>[...venues.values()].find(v=>v.name===n);
 const activeClubs=()=>[...venues.values()].filter(v=>v.active!==false&&v.name);
 const clubOf=n=>activeClubs().find(v=>v.name.toLowerCase()===String(n||'').trim().toLowerCase());
-function clubs(){return [...new Set([...activeClubs().map(v=>v.name),...[...people.values()].map(p=>p.club)].filter(Boolean))].sort()}
+const byArea=()=>activeClubs().sort((a,b)=>a.area.localeCompare(b.area)||a.name.localeCompare(b.name));
+function clubs(){return [...new Set(activeClubs().map(v=>v.name))].sort()}
+/* Kids are loaded for one club at a time, so the page stays quick however many clubs there are. */
+function showClub(code){if(!canAdmin||!code)return;if(code===shown&&unsubP)return;shown=code;store('bbPeople',code);unsubP?.();people=new Map();$('#pCount').textContent='Loading…';
+  unsubP=db.collection('people/'+code).onSnapshot(s=>{people=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));renderPeople();renderCards()},()=>{$('#pCount').textContent='Couldn’t load this club. Check your internet and try again.'})}
+function fillClubs(){const L=byArea(),want=shown||load('bbPeople')||'';for(const id of ['#pFClub','#cClub']){const e=$(id);e.innerHTML=L.map(v=>`<option value="${esc(v.code)}">${esc(v.name)} · ${esc(v.area)} (${v.kids||0} kids)</option>`).join('');if(L.some(v=>v.code===want))e.value=want}
+  const open=!$('#v-people').classList.contains('hide')||!$('#v-cards').classList.contains('hide');if(open&&L.length)showClub($('#pFClub').value)}
+for(const id of ['#pFClub','#cClub'])$(id).addEventListener('change',e=>{$('#pFClub').value=$('#cClub').value=e.target.value;$('#pSearch').value='';found=null;showClub(e.target.value)});
 function renderPeople(){
   $('#clubList').innerHTML=activeClubs().sort((a,b)=>a.area.localeCompare(b.area)||a.name.localeCompare(b.name)).map(v=>`<option value="${esc(v.name)}">${esc(v.area)}</option>`).join('');
-  const cs=$('#cClub'),cv=cs.value;cs.innerHTML='<option value="">All clubs</option>'+clubs().map(c=>`<option>${esc(c)}</option>`).join('');cs.value=cv;
   const q=$('#pSearch').value.trim().toLowerCase(),t=$('#pFType').value;
-  const list=[...people.values()].filter(p=>(!t||p.type===t)&&(!q||[p.name,p.club,p.id].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.id.localeCompare(b.id));
+  const src=found&&q.length>2?found:people,list=[...src.values()].filter(p=>(!t||p.type===t)&&(!q||[p.name,p.club,p.id,p.phone].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.id.localeCompare(b.id));
   const k=[...people.values()].filter(p=>p.type==='kid').length;
-  $('#pCount').textContent=`${k} kids · ${people.size-k} volunteers registered`;
-  $('#pList').innerHTML=list.map(p=>`<tr${p.active===false?' style="opacity:.55"':''}><td>${esc(p.id)}</td><td><b>${esc(p.name)}</b>${p.active===false?' <span class="tag">Inactive</span>':''}</td><td>${esc(p.club)}</td><td><span class="tag ${p.type==='kid'?'k':'v'}">${p.type==='kid'?'Kid'+(p.age?' · '+esc(p.age)+(/^\d+$/.test(p.age)?' yrs':''):''):esc(lab(p))}</span></td><td>${p.parent?esc(p.parent)+'<br>':''}${esc(p.phone)}</td><td><div class="row"><button type="button" data-png="${esc(p.id)}">QR image</button>${canAdmin?`<button type="button" data-edit="${esc(p.id)}">Edit</button><button type="button" data-act="${esc(p.id)}">${p.active===false?'Reactivate':'Deactivate'}</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nobody yet. Add your first kid or volunteer above.</td></tr>'}
-['#pSearch','#pFType'].forEach(s=>$(s).addEventListener('input',renderPeople));
+  $('#pCount').textContent=src===found?`${list.length}${list.length>=50?' or more':''} found in all clubs`:`${k} kids · ${people.size-k} leader${people.size-k===1?"":"s"} in this club`;
+  $('#pList').innerHTML=list.map(p=>`<tr${p.active===false?' style="opacity:.55"':''}><td>${esc(p.id)}</td><td><b>${esc(p.name)}</b>${p.active===false?' <span class="tag">Inactive</span>':''}</td><td>${esc(p.club)}</td><td><span class="tag ${p.type==='kid'?'k':'v'}">${p.type==='kid'?'Kid'+(p.age?' · '+esc(p.age)+(/^\d+$/.test(p.age)?' yrs':''):''):esc(lab(p))}</span></td><td>${p.parent?esc(p.parent)+'<br>':''}${esc(p.phone)}</td><td><div class="row"><button type="button" data-png="${esc(p.id)}">QR image</button>${canAdmin?`<button type="button" data-edit="${esc(p.id)}">Edit</button><button type="button" data-act="${esc(p.id)}">${p.active===false?'Reactivate':'Deactivate'}</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="mute">Nobody here yet.</td></tr>'}
+const person=id=>people.get(id)||found?.get(id);
+let seekT=0;$('#pFType').addEventListener('input',renderPeople);$('#pSearch').addEventListener('input',()=>{clearTimeout(seekT);const q=$('#pSearch').value.trim();if(q.length<3)found=null;renderPeople();if(q.length>2)seekT=setTimeout(()=>seek(q),400)});
+async function seek(q){try{const L=await bbCall('searchPeople',{q});if($('#pSearch').value.trim()!==q)return;found=new Map(L.map(d=>[d.id,{...d.data,id:d.id}]));renderPeople()}catch{}}
+const reSeek=()=>{const q=$('#pSearch').value.trim();if(found&&q.length>2)return seek(q)};
 function syncKidFields(){const k=$('#pType').value==='kid';document.querySelectorAll('.kidOnly').forEach(el=>el.classList.toggle('hide',!k));document.querySelectorAll('.leadOnly').forEach(el=>el.classList.toggle('hide',k))}
 $('#pType').addEventListener('change',syncKidFields);syncKidFields();
 
@@ -576,33 +577,33 @@ $('#pForm').addEventListener('submit',async e=>{e.preventDefault();if(!db)return
   if(p.type!=='kid'){p.age='';p.parent='';p.gender=''}
   if(p.type==='kid'&&!p.parentAgreed)return status('Tick “Parent agreed” before adding a kid.');
   {const cv=clubOf(p.club);if(venues.size&&!cv)return status(`“${p.club}” isn’t in the Clubs tab. Pick a club from the list.`),window.bbToast('err','Pick a club from the list.');if(cv){p.club=cv.name;p.city=cv.area}}
-  try{if(editId){await db.doc('people/'+editId).update(p);flash('ok',`Saved ${p.name}.`);status(`Saved ${p.name}.`);window.bbToast('ok',`Saved ${p.name}`)}
+  try{if(editId){await db.doc('people/'+editId).update(p);reSeek();flash('ok',`Saved ${p.name}.`);status(`Saved ${p.name}.`);window.bbToast('ok',`Saved ${p.name}`)}
     else{const id=await addPerson(p);status(`Added ${p.name} as ${id}.`);window.bbToast('ok',`Added ${p.name} · ${id}`)}
     clearForm()}catch(er){status(errMsg(er));window.bbToast('err',errMsg(er))}});
 $('#pList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.png)return qrPng(b.dataset.png);
-  if(b.dataset.edit){const p=people.get(b.dataset.edit);editId=p.id;$('#pType').value=p.type;$('#pType').disabled=true;$('#pName').value=p.name;$('#pClub').value=p.club||'';$('#pAge').value=/^\d+$/.test(p.age||'')?p.age:'';$('#pGender').value=p.gender||'';$('#pRole').value=p.role&&LROLES.includes(p.role)?p.role:'Supporting Leader';$('#pParent').value=p.parent||'';$('#pPhone').value=p.phone||'';$('#pAgree').checked=p.parentAgreed===true;
+  if(b.dataset.edit){const p=person(b.dataset.edit);editId=p.id;$('#pType').value=p.type;$('#pType').disabled=true;$('#pName').value=p.name;$('#pClub').value=p.club||'';$('#pAge').value=/^\d+$/.test(p.age||'')?p.age:'';$('#pGender').value=p.gender||'';$('#pRole').value=p.role&&LROLES.includes(p.role)?p.role:'Supporting Leader';$('#pParent').value=p.parent||'';$('#pPhone').value=p.phone||'';$('#pAgree').checked=p.parentAgreed===true;
     $('#pTitle').textContent='Edit '+p.id;$('#pSave').textContent='Save';$('#pCancel').classList.remove('hide');syncKidFields();$('#pEditor').scrollIntoView({behavior:'smooth'});return}
-  if(b.dataset.act){const p=people.get(b.dataset.act);try{await db.doc('people/'+p.id).update({active:p.active===false})}catch(er){status(errMsg(er));window.bbToast('err',errMsg(er))}}});
+  if(b.dataset.act){const p=person(b.dataset.act);try{await db.doc('people/'+p.id).update({active:p.active===false});await reSeek()}catch(er){status(errMsg(er));window.bbToast('err',errMsg(er))}}});
 /* ---------- downloads ---------- */
 async function save(filename,blob,msgEl){
   try{if(dl){await dl.save({filename,data:blob});return true}}catch(e){if(msgEl)msgEl.textContent='Download was cancelled or blocked.';return false}
   if(msgEl)msgEl.textContent='Downloads aren’t available in this browser.';return false}
-function qrPng(id){if(!window.qrcode)return;const p=people.get(id),q=qrM(code(id)),n=q.getModuleCount(),s=14,pad=4,W=(n+pad*2)*s,H=W+70;
+function qrPng(id){if(!window.qrcode)return;const p=person(id),q=qrM(code(id)),n=q.getModuleCount(),s=14,pad=4,W=(n+pad*2)*s,H=W+70;
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+pad)*s,(r+pad)*s,s,s);
   x.font='bold 30px Barlow, sans-serif';x.textAlign='center';x.fillText(id,W/2,W+20);x.font='24px Barlow, sans-serif';x.fillText((p?.name||'').slice(0,34),W/2,W+52);
   c.toBlob(b=>save(`${id}-QR.png`,b,$('#status')),'image/png')}
 
 /* ---------- cards ---------- */
-function cardPeople(){const t=$('#cType').value,c=$('#cClub').value;return [...people.values()].filter(p=>p.active!==false&&(!t||p.type===t)&&(!c||p.club===c)).sort((a,b)=>a.id.localeCompare(b.id))}
+function cardPeople(){const t=$('#cType').value;return [...people.values()].filter(p=>p.active!==false&&(!t||p.type===t)).sort((a,b)=>a.id.localeCompare(b.id))}
 function cardHtml(p){return `<div class="idc ${p.type}"><div class="cb"><span>BHAGTA BHARAT</span><span>${esc(p.city||CITY)}</span></div><div class="cm"><div><b>${esc(p.name)}</b><i>${esc(p.club)}</i><em>${esc(lab(p))}${p.type==='kid'&&p.age?' · '+esc(p.age):''} · ${esc(p.id)}</em></div>${qrSvg(code(p.id))}</div></div>`}
 function renderCards(){if($('#v-cards').classList.contains('hide'))return;const list=cardPeople();
   $('#cardSample').innerHTML=[{type:'kid',name:'Sample Kid Name',club:'Sunder Colony, Kasna',age:'11',id:PFX+'-K-000'},{type:'volunteer',role:'Race Captain',name:'Sample Leader Name',club:'Sunder Colony, Kasna',id:PFX+'-V-000'}].map(cardHtml).join('');
   $('#cardHead').textContent=list.length?'Cards in the PDF':'';
   $('#cMsg').textContent=list.length?`${list.length} card${list.length>1?'s':''} · ${Math.ceil(list.length/10)} A4 page${list.length>10?'s':''}`:'No active people match. Add them on the Kids & leaders tab.';
   $('#cardGrid').innerHTML=list.slice(0,60).map(cardHtml).join('')+(list.length>60?`<p class="mute">Showing 60 of ${list.length}. The PDF has all of them.</p>`:'')}
-['#cType','#cClub'].forEach(s=>$(s).addEventListener('change',renderCards));
+$('#cType').addEventListener('change',renderCards);
 $('#pdfBtn').onclick=async()=>{const list=cardPeople(),m=$('#cMsg');if(!list.length)return;if(!window.jspdf||!window.qrcode){m.textContent='The PDF tools didn’t load. Reload the page and try again.';return}
   m.textContent='Building PDF…';
   const doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),CW=85.6,CH=54,GX=6,GY=2,X0=(210-2*CW-GX)/2,Y0=(297-5*CH-4*GY)/2;
@@ -629,10 +630,10 @@ function renderReport(){const re=$('#rEv'),rl=events.filter(e=>!e.planned||e.id=
   if(!cur){$('#rTitle').textContent='Attendance report';$('#rSub').textContent='Pick an event on the Scan tab.';$('#rStats').innerHTML='';$('#rClubs').innerHTML='';$('#rList').innerHTML='';return}
   $('#rTitle').textContent=evLabel(cur);$('#rSub').textContent=`${att.size} marked · updates live`;
   $('#rStats').innerHTML=statHtml(counts());
-  const by={},regBy={};for(const p of people.values())if(p.type==='kid'&&p.active!==false)regBy[p.club||'—']=(regBy[p.club||'—']||0)+1;
+  const by={};
   for(const a of att.values()){const c=by[a.club||'—']??={k:0,v:0};a.type==='kid'?c.k++:c.v++}
-  $('#rClubs').innerHTML=Object.entries(by).sort().map(([c,v])=>`<tr><td>${esc(c)}</td><td><b>${v.k}</b></td><td>${v.v}</td><td>${regBy[c]||0}</td></tr>`).join('')||'<tr><td colspan="4" class="mute">Nobody checked in yet.</td></tr>';
-  $('#rList').innerHTML=rows().map(a=>`<tr><td>${esc(a.personId)}</td><td>${esc(a.name)}</td><td>${esc(a.club)}</td><td>${esc(a.type==='kid'?'Kid':lab(people.get(a.personId)||a))}</td><td>${tm(a.inAt)}</td><td>${esc({qr:'QR scan',typed:'Typed ID',manual:'Name search'}[a.how]||a.how)}</td></tr>`).join('')}
+  $('#rClubs').innerHTML=Object.entries(by).sort().map(([c,v])=>`<tr><td>${esc(c)}</td><td><b>${v.k}</b></td><td>${v.v}</td><td>${clubInfo(c)?.kids??''}</td></tr>`).join('')||'<tr><td colspan="4" class="mute">Nobody checked in yet.</td></tr>';
+  $('#rList').innerHTML=rows().map(a=>`<tr><td>${esc(a.personId)}</td><td>${esc(a.name)}</td><td>${esc(a.club)}</td><td>${esc(lab(a))}</td><td>${tm(a.inAt)}</td><td>${esc({qr:'QR scan',typed:'Typed ID',manual:'Name search'}[a.how]||a.how)}</td></tr>`).join('')}
 const cq=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function csv(){const h=['Event date','Event','Venue','ID','Name','Club','Role','Check-in time','How'];
   return [h,...rows().map(a=>[cur.date,cur.type==='race'?'Sunday race':'Session',cur.venue,a.personId,a.name,a.club,a.type,tm(a.inAt),a.how||''])].map(r=>r.map(cq).join(',')).join('\n')}
@@ -671,10 +672,7 @@ function countsHtml(){const A=[['total','Kids checked in'],['boys','Boys'],['gir
 async function fillCounts(){Object.assign(rc.n,{total:0,boys:0,girls:0,unset:0,leaders:0});const m=$('#rcMsg');m.textContent='';
   rc.ev=rc.date&&rc.club?`${rc.date}-${rc.kind}-${slug(rc.club)}`:'';
   const ev=rc.ev;if(ev&&marks.left)await marks.flush();if(ev!==rc.ev)return;
-  if(rc.ev&&db&&!canAdmin){try{Object.assign(rc.n,await bbCall('raceCounts',{eventId:rc.ev}));if(rc.n.unset)m.textContent=`${rc.n.unset} kid${rc.n.unset>1?'s have':' has'} no gender saved, so they count in the total but not in boys or girls.`}catch(e){m.textContent=errMsg(e)}}
-  else if(rc.ev&&db){try{const s=await db.collection(`events/${rc.ev}/attendance`).get();
-    for(const d of s.docs){const a=d.data();if(a.type==='kid'){rc.n.total++;const g=people.get(a.personId)?.gender;if(g==='girl')rc.n.girls++;else if(g==='boy')rc.n.boys++;else rc.n.unset++}else rc.n.leaders++}
-    if(rc.n.unset)m.textContent=`${rc.n.unset} kid${rc.n.unset>1?'s have':' has'} no gender saved, so ${rc.n.unset>1?'they are':'is'} in the total but not in boys or girls. An admin can set it on the Kids & leaders tab.`}catch(e){m.textContent='Couldn’t read the check-ins for this event.'}}
+  if(rc.ev&&db){try{Object.assign(rc.n,await bbCall('raceCounts',{eventId:rc.ev}));if(rc.n.unset)m.textContent=`${rc.n.unset} kid${rc.n.unset>1?'s have':' has'} no gender saved, so they count in the total but not in boys or girls.`}catch(e){if(!canAdmin||e.code!=='not_found')m.textContent=errMsg(e)}}
   $('#rcCounts').innerHTML=countsHtml()}
 const lastSun=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function rcAreas(){const vs=[...venues.values()].filter(v=>v.active!==false);return [...new Set(vs.map(v=>v.area))].sort()}
@@ -698,7 +696,7 @@ function renderRace(){if($('#v-race').classList.contains('hide'))return;renderCa
   const cl=canAdmin?rcClubs(rc.area):[rc.club].filter(Boolean),cs=$('#rcClub');cs.innerHTML=cl.length?cl.map(c=>`<option>${esc(c)}</option>`).join(''):'<option value="">No clubs in this area yet</option>';
   if(!cl.includes(rc.club))rc.club=cl[0]||'';cs.value=rc.club;
   const v=[...venues.values()].find(x=>x.area===rc.area&&x.name===rc.club),capt=String(v?.captain||'').split(/\s*,\s*/).filter(Boolean);
-  const lead=[...people.values()].filter(p=>p.type==='volunteer'&&p.active!==false&&p.club===rc.club&&(p.role==='Club Captain'||p.role==='Race Captain')).map(p=>p.name);
+  const lead=v?.leads||[];
   const names=[...new Set([...capt,...lead])],os=$('#rcOwner'),ov=os.value;
   os.innerHTML=names.length?names.map(n=>`<option>${esc(n)}</option>`).join(''):'<option value="">No captain listed. Add one in the Clubs tab.</option>';
   if(names.includes(ov))os.value=ov;
@@ -755,10 +753,9 @@ function renderAll(){renderPresent();renderHits();if(!$('#v-report').classList.c
   document.body.classList.toggle('leader',!canAdmin);if(canAdmin)$('#planSub').textContent='Add a Sunday race or session for any club. Activities you add are approved straight away. Club captains’ activities wait for you in Approvals.';{const ph=$('#planHere');ph.append($('#evNew'),$('#upBox'));$('#evNew').classList.remove('hide')}route();
   if(!canAdmin){try{myClubs=(await user?.clubs?.())||[]}catch{};$('#evDate').value=today();$('#evDate').min=today();$('#evDate').max=plusDays(60);$('#evNew button[type=submit]').textContent='Save activity';kindFromDate();fillAreas()}
   if(canAdmin)window.bbClub({root:$('#pMany'),call:clubCall,me:async()=>({clubs:[]}),main:'pri',csvOnly:true,done:()=>window.bbSync?.()}).open();$('#pForm').classList.toggle('hide',!canAdmin);$('#pEditor').classList.toggle('hide',!canAdmin);$('#pReadOnly').classList.toggle('hide',canAdmin);
-  let gotP=false,gotE=false;const ready=()=>{if(gotP&&gotE){clearTimeout(tmo);status(`Connected · ${people.size} people registered`)}};
-  db.collection('people').onSnapshot(s=>{people=new Map(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(!s.metadata.fromCache){gotP=true;ready()}renderPeople();renderCards();renderHits();renderRace()},e=>{clearTimeout(tmo);status('Couldn’t load the people list. Reload to try again.')});
-  let firstEv=true;db.collection('events').onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));if(firstEv&&!canAdmin&&!location.hash){firstEv=false;route()}if(!s.metadata.fromCache){gotE=true;ready()}showVenue();renderEvents();renderRace()},e=>{clearTimeout(tmo);status('Couldn’t load events. Reload to try again.')});
-  db.collection('venues').onSnapshot(s=>{venues=new Map(s.docs.map(d=>[d.id,d.data()]));if(canAdmin)renderPeople();fillAreas();if(!$('#v-race').classList.contains('hide'))renderRace()},()=>{});
+  const ready=()=>{const V=activeClubs();if(!V.length)return;clearTimeout(tmo);status(canAdmin?`Connected · ${V.reduce((a,v)=>a+(v.kids||0),0)} kids in ${V.length} clubs`:'Connected')};
+  let firstEv=true;db.collection('events').onSnapshot(s=>{events=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));if(firstEv&&!canAdmin&&!location.hash){firstEv=false;route()}showVenue();renderEvents();renderRace()},e=>{clearTimeout(tmo);status('Couldn’t load events. Reload to try again.')});
+  db.collection('venues').onSnapshot(s=>{venues=new Map(s.docs.map(d=>[d.id,d.data()]));if(canAdmin){renderPeople();fillClubs()}ready();fillAreas();if(!$('#v-race').classList.contains('hide'))renderRace()},()=>{});
   db.collection('races').onSnapshot(s=>{races=new Map(s.docs.map(d=>[d.id,d.data()]));renderRaceList()},()=>{});
   if(!canAdmin)db.collection('upcoming').onSnapshot(()=>renderAllUp(),()=>{});marks.show();marks.flush();
   db.collection('approvals').onSnapshot(s=>{appr=new Map(s.docs.map(d=>[d.id,d.data()]));renderRaceList()},()=>{});
