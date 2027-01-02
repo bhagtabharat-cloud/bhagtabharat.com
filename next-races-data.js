@@ -1,0 +1,2 @@
+// Saved copy of the approved upcoming activities, used until the live list arrives (next-races.js).
+window.BB_NEXT={"updated":"2027-01-02","items":[{"date":"2027-01-03","type":"Race","area":"Ghaziabad","club":"Loni","code":"GZB-LO","captain":"Vishal Kashyap"},{"date":"2027-01-03","type":"Race","area":"Noida","club":"Sector 63","code":"NDA-S63","captain":"Sajid"},{"date":"2027-01-03","type":"Session","area":"Greater Noida","club":"Modi Nagar, Kasna","code":"GNR-MN","captain":"Raj Kumar"}]};

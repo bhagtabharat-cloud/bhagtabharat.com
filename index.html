@@ -265,6 +265,15 @@ thead th{background:#0a8a3f;color:#fff}
 .split div{font-size:18px}
 @media(max-width:820px){.hero .ph{clip-path:none}.stories-band .stories{max-width:none}.stories-band .cutp{position:static;width:80%;margin:20px auto -80px;display:block}.hero .lanes{width:140%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.nextstrip{background:#ffb21a;color:#1b0d00}.nextstrip summary{list-style:none;display:flex;align-items:center;gap:14px;padding:11px max(5vw,16px);cursor:pointer;min-height:52px}.nextstrip summary::-webkit-details-marker{display:none}
+.nextstrip .nl{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;background:#043d1b;color:#fff;font-weight:800;font-size:15px;padding:5px 13px;border-radius:99px;animation:nextflash 1.6s ease-in-out infinite}.nextstrip .nl i{width:9px;height:9px;border-radius:50%;background:#ffb21a}
+@keyframes nextflash{0%,100%{background:#043d1b;box-shadow:0 0 0 0 rgba(4,61,27,.55)}50%{background:#0a8a3f;box-shadow:0 0 0 8px rgba(4,61,27,0)}}
+#next-now{flex:1;min-width:0}.nextstrip .in1,.nextstrip li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:16px}.nextstrip .in1{animation:nextin .5s ease-out}
+@keyframes nextin{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.nextstrip .nt{background:#05612b;color:#fff;font-size:13px;font-weight:700;padding:2px 9px;border-radius:6px}.nextstrip .nt.s{background:#4a3200}.nextstrip .nc{font-weight:800}.nextstrip .nk{border:1.5px solid currentColor;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700}.nextstrip .na{opacity:.8;font-size:14px}
+.nextstrip .more{white-space:nowrap;font-weight:700;font-size:14px;text-decoration:underline}.nextstrip details .c,.nextstrip details[open] .o,.nextstrip details[open] #next-now{display:none}.nextstrip details[open] .c{display:inline}.nextstrip details[open] .more{margin-left:auto}
+.nextstrip ul{list-style:none;margin:0;padding:0 max(5vw,16px)}.nextstrip li{padding:10px 0;border-top:1px solid rgba(27,13,0,.22)}.nextstrip .nj{margin:0;max-width:none;padding:8px max(5vw,16px) 14px;font-size:15px}.nextstrip .nj a{color:inherit;font-weight:700}
+@media (max-width:640px){.nextstrip summary{flex-wrap:wrap;justify-content:space-between;gap:8px 12px}#next-now{order:3;flex-basis:100%}.nextstrip .br{flex-basis:100%;height:0}}
 .clubstrip{background:#0b3d22;color:#fff}.clubstrip summary{list-style:none;display:flex;align-items:center;gap:14px;padding:12px max(5vw,16px);cursor:pointer}.clubstrip summary::-webkit-details-marker{display:none}
 .clubstrip summary b{white-space:nowrap;color:#ffb21a;font-size:16px}.clubstrip .more{white-space:nowrap;font-weight:700;font-size:14px;text-decoration:underline}.clubstrip .more .c,.clubstrip details[open] .more .o{display:none}.clubstrip details[open] .more .c{display:inline}
 @media (max-width:640px){.clubstrip summary{flex-wrap:wrap;gap:8px 14px}.clubstrip summary b{flex:1}.clubstrip summary .tick{order:3;flex-basis:100%}}
@@ -305,6 +314,13 @@ thead th{background:#0a8a3f;color:#fff}
 
 <main>
 <div class="view" id="v-home">
+<section class="nextstrip" id="next-home" hidden aria-label="Next races">
+ <details>
+  <summary><span class="nl"><i></i>Next races</span><span id="next-now"></span><span class="more"><span class="o" id="next-more">See all</span><span class="c">Close</span></span></summary>
+  <ul id="next-list"></ul>
+  <p class="nj">Want to join or bring a child? <a href="mailto:bhagtabharat@gmail.com?subject=Joining%20a%20race">Contact us</a> and we will share the meeting point and time.</p>
+ </details>
+</section>
 <section class="band hero"><div class="in">
   <div class="txt">
   <div class="badge"><i></i>Running every Sunday since 2012</div>
@@ -541,6 +557,7 @@ thead th{background:#0a8a3f;color:#fff}
 <script src="races-data.js"></script>
 <script src="site-data.js"></script>
 <script src="clubs-data.js"></script>
+<script src="next-races-data.js"></script>
 <script src="live.js"></script>
 <script>
 {const CAPTAIN_FORM='app/#race';const f=document.getElementById('capForm');if(CAPTAIN_FORM&&f){f.href=CAPTAIN_FORM;f.style.display='';}}
@@ -744,5 +761,7 @@ addEventListener('hashchange',route);route();
 }
 bbLive(bbBoot);
 </script>
+<script src="app/config.js"></script>
+<script src="next-races.js"></script>
 </body>
 </html>
