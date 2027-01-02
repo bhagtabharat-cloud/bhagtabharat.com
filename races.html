@@ -97,7 +97,7 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
 .badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
 .badge{background:var(--soft);border-radius:14px;padding:14px 16px}.badge i{font-style:normal;font-size:26px;line-height:1}.badge h3{margin:6px 0 2px;font-size:14px;color:var(--gt)}
 .badge b{font-size:17px;display:block;line-height:1.3}.badge p{margin:3px 0 0;font-size:13px;color:var(--mute)}
-.filters label i,.hhn i,.wh h3 i,.legend .ka,.legend .kb{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.filters label i,.wh h3 i,.legend .ka,.legend .kb{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .ka{background:var(--ca)}.kb{background:var(--cb)}
 .shine{margin:14px 0 0;padding:0;list-style:none}.shine li{margin-top:6px}
 .cmp{position:relative;height:230px;margin:22px 0 0 40px;border-bottom:1px solid var(--line);display:flex;gap:6px}
@@ -108,12 +108,12 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;line-height:1.6}
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .pick button{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer}
 .pick button:hover{background:var(--soft)}.pick button[aria-pressed=true]{background:var(--soft);border-color:var(--g);box-shadow:inset 0 -3px 0 var(--g);color:var(--gt)}
-.trend .cmp{height:280px}#cBody .two{align-items:stretch}.stack2{display:flex;flex-direction:column;gap:16px}.stack2 .card:last-child{flex:1}
-.hhn{display:flex;justify-content:space-between;font-weight:700;padding:0 10px 4px}.hhn span+span i{margin:0 0 0 6px}
-.hh{display:grid;grid-template-columns:58px minmax(0,1fr) minmax(0,1fr) 58px;gap:2px 8px;align-items:center;border-top:1px solid var(--line);padding:8px 10px}
-.hh em{grid-column:1/-1;text-align:center;font-style:normal;font-size:13px;color:var(--mute)}
-.hh b{font-weight:500;font-size:17px}.hh b.hi{font-weight:800}.hh b:last-child{text-align:right}
-.tr{display:block;height:8px}.tr i{display:block;height:100%;border-radius:0 4px 4px 0}.hh b+.tr i{margin-left:auto;border-radius:4px 0 0 4px}.hh .tr{margin:0 -3px}
+#cBody .two{align-items:stretch}
+.cmpTop{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.cmpTop .trend{display:flex;flex-direction:column;position:relative}.trend{scroll-margin-top:90px}.trend>*{flex:none}.trend>.cmp{flex:1 0 280px}.trend .toggle{position:absolute;right:18px}.trend h2{padding-right:96px}
+.vs th{white-space:normal;cursor:default;font-size:15px;color:var(--ink);vertical-align:bottom}.vs th i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.vs td{padding:9px 8px}.vs td+td{font-size:19px;white-space:nowrap}.vs td.win{font-weight:800}.vs td.win::after{content:" ▲";font-size:12px;color:var(--gt)}.vs td small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.vs button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;min-height:30px;text-align:left;cursor:pointer}.vs tr[data-meas]{cursor:pointer}.vs tr.on td{background:var(--soft)}.vs tr.on td:first-child{box-shadow:inset 4px 0 0 var(--g);font-weight:700}
+.tr{display:block;height:8px}.tr i{display:block;height:100%;border-radius:0 4px 4px 0}
 .cmp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.cmp path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 path.lka{stroke:var(--ca)}path.lkb{stroke:var(--cb)}.cmp .pair:hover{background:color-mix(in srgb,var(--mute) 9%,transparent)}
 .av{position:absolute;left:0;right:0;border-top:2px solid}.av.lka{border-color:var(--ca)}.av.lkb{border-color:var(--cb)}.av{opacity:.55}
@@ -122,7 +122,8 @@ path.lka{stroke:var(--ca)}path.lkb{stroke:var(--cb)}.cmp .pair:hover{background:
 .sp{padding:12px 0}.sp+.sp{border-top:1px solid var(--line)}.spl{display:flex;gap:2px;height:16px;margin:8px 0 6px}.spl i{border-radius:4px 0 0 4px}.spl .lt{opacity:.28;border-radius:0 4px 4px 0}
 .spt{display:flex;justify-content:space-between;font-size:14px}
 .whs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.wh h3{font-size:14px;margin:0 0 8px}.wr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:14px;margin-bottom:10px}.wr .tr{grid-column:1/-1;height:6px}
-@media(max-width:600px){.pick{display:grid;grid-template-columns:1fr 1fr}.pick button{padding:6px 8px;font-size:14px}}
+@media(max-width:860px){.cmpTop{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.vs td+td{font-size:17px}.vs th{font-size:14px;padding:6px 4px}.vs th i{margin-right:4px}.vs td+td{padding:9px 4px}.vs td small{white-space:normal}.pick{display:grid;grid-template-columns:1fr 1fr}.pick button{padding:6px 8px;font-size:14px}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 @media(max-width:860px){.two,.hero{grid-template-columns:minmax(0,1fr)}.hero canvas{max-width:340px}}
@@ -623,11 +624,10 @@ function drawCmp(){
   const legend = (x=['','']) => `<div class="legend">${nm.map((n,i)=>`<span><i class="${kc[i]}"></i>${n}${x[i]}</span>`).join('')}</div>`;
   const none = '<p class="sub">No races reported in this period.</p>';
 
-  // head to head: one pair of bars per measure
+  // side by side: one row per measure; choosing a row shows its graph
   const wins = [[],[]];
-  const rows = ms.map(([k,l,f,say,u]) => { const v = tot.map(t => t?f(t):0), mx = Math.max(1,...v), w = !tot[0]||!tot[1]||v[0]==v[1] ? -1 : v[0]>v[1]?0:1; if (w>=0) wins[w].push(say);
-    const side = i => `<b class="${w==i?'hi':''}">${tot[i]?fmt(v[i])+u:'–'}</b>`, bar = i => `<span class="tr"><i class="${kc[i]}" style="width:${v[i]/mx*100}%"></i></span>`;
-    return `<div class="hh"><em>${l}</em>${side(0)}${bar(0)}${bar(1)}${side(1)}</div>`; }).join('');
+  const rows = ms.map(([k,l,f,say,u]) => { const v = tot.map(t => t?f(t):0), w = !tot[0]||!tot[1]||v[0]==v[1] ? -1 : v[0]>v[1]?0:1; if (w>=0) wins[w].push(say);
+    return `<tr class="${cp.meas==k?'on':''}" data-meas="${k}"><td><button aria-pressed="${cp.meas==k}">${l}</button></td>${v.map((x,i)=>`<td class="${w==i?'win':''}">${tot[i]?fmt(x)+u:'–'}${w==i?'<span class="sr"> (higher)</span>':''}</td>`).join('')}</tr>`; }).join('');
   const join = a => a.length<2 ? a[0] : a.slice(0,-1).join(', ')+' and '+a.at(-1);
   const best = sets.map(s => [...group(s, r=>r.d.slice(0,7)).entries()].sort((a,b)=>b[1].avg-a[1].avg)[0]);
   const shine = nm.map((n,i) => `<li><b>${n}</b> ${!tot[i] ? 'has no races reported in this period' : wins[i].length ? 'has '+join(wins[i])
@@ -671,22 +671,26 @@ function drawCmp(){
   const behind = who.map((l,i) => `<div class="wh"><h3><i class="${kc[i]}"></i>${nm[i]}</h3>${l.slice(0,5).map(([n,v])=>`<div class="wr"><span>${esc(n)}</span><b>${fmt(v)}</b><div class="tr"><i class="${kc[i]}" style="width:${v/wm*100}%"></i></div></div>`).join('')||none}</div>`).join('');
 
   $('#cBody').innerHTML = `
-  <section class="card trend"><button class="toggle" id="cTbl">${cp.table?'Show chart':'Show table'}</button><h2>${nm[0]} and ${nm[1]}: ${mName.toLowerCase()}, by ${cp.by=='q'?'quarter':'month'}</h2><p class="sub">Choose a tab to change the graph. A gap means no race was reported.</p>
+  <div class="two cmpTop">
+    <section class="card"><h2>${nm[0]} and ${nm[1]}, side by side</h2><p class="sub">${perName(cFrom())} to ${perName(lastMonth)}. Click a row to see its graph.</p>
+      <table class="vs"><tr><th><span class="sr">Measure</span></th>${nm.map((n,i)=>`<th><i class="${kc[i]}"></i>${n}</th>`).join('')}</tr>${rows}
+        <tr><td>Best month<small>by average</small></td>${best.map(b=>`<td>${b?`${ml(b[0])}<small>${fmt(Math.round(b[1].avg))} kids per race</small>`:'–'}</td>`).join('')}</tr></table>
+      <ul class="shine">${shine}</ul></section>
+    <section class="card trend"><button class="toggle" id="cTbl">${cp.table?'Show chart':'Show table'}</button><h2>${mName}, by ${cp.by=='q'?'quarter':'month'}</h2><p class="sub">Choose a tab to change the graph. A gap means no race was reported.</p>
     <div class="pick" role="group" aria-label="What the graph shows">${ms.map(m=>`<button data-meas="${m[0]}" aria-pressed="${cp.meas==m[0]}">${m[1]}</button>`).join('')}</div>
     <div class="chead">${legend(tot.map(t=>t?` <b>${fmt(mf(t))}${mu}</b>`:''))}<div class="chips" ${cp.per=='3m'?'hidden':''}><button data-by="m" aria-pressed="${cp.by=='m'}">Monthly</button><button data-by="q" aria-pressed="${cp.by=='q'}">Quarterly</button></div></div>
     ${trend}</section>
+  </div>
   <div class="two">
-    <section class="card"><h2>Side by side</h2><p class="sub">${perName(cFrom())} to ${perName(lastMonth)}</p>
-      <div class="hhn"><span><i class="ka"></i>${nm[0]}</span><span>${nm[1]}<i class="kb"></i></span></div>${rows}<ul class="shine">${shine}</ul></section>
-    <div class="stack2">
-      <section class="card"><h2>Girls and boys</h2><p class="sub">Share of kids at races. The darker part is girls.</p>${split}</section>
-      <section class="card"><h2>${cp.mode=='area'?'Leading clubs in each area':'Who led the races'}</h2><p class="sub">${cp.mode=='area'?'Up to 5 clubs, by total kids at races':'Up to 5 people, by races led'}</p><div class="whs">${behind}</div></section>
-    </div>
+    <section class="card"><h2>Girls and boys</h2><p class="sub">Share of kids at races. The darker part is girls.</p>${split}</section>
+    <section class="card"><h2>${cp.mode=='area'?'Leading clubs in each area':'Who led the races'}</h2><p class="sub">${cp.mode=='area'?'Up to 5 clubs, by total kids at races':'Up to 5 people, by races led'}</p><div class="whs">${behind}</div></section>
     <section class="card"><h2>Kids reached, adding up</h2><p class="sub">Running total of kids at races in this period</p>${legend(tot.map(t=>` <b>${fmt(t?t.n:0)}</b>`))}${total}</section>
     <section class="card"><h2>Every race</h2><p class="sub">One dot is one race. The line is the average.</p>${legend(tot.map(t=>t?` <b>${fmt(Math.round(t.avg))}</b> on average`:''))}${dots}</section>
   </div>`;
-  const pick = (k, v) => { cp[k] = v; const a = document.activeElement, sel = a && a.dataset.meas ? `[data-meas=${v}]` : a && a.dataset.by ? `[data-by=${v}]` : ''; drawCmp(); if (sel) $('#cBody '+sel)?.focus({preventScroll:true}); };
+  const pick = (k, v) => { cp[k] = v; const a = document.activeElement, sel = a && a.closest('[data-meas]') ? (a.closest('.vs')?'.vs ':'.pick ')+`[data-meas=${v}]`+(a.closest('.vs')?' button':'') : a && a.dataset.by ? `[data-by=${v}]` : ''; drawCmp(); if (sel) $('#cBody '+sel)?.focus({preventScroll:true}); };
   document.querySelectorAll('#cBody [data-meas]').forEach(b => b.onclick = () => pick('meas', b.dataset.meas));
+  // on a phone the graph sits below the table, so bring it into view
+  document.querySelectorAll('.vs [data-meas]').forEach(b => b.onclick = () => { pick('meas', b.dataset.meas); if (matchMedia('(max-width:860px)').matches) $('.trend').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); });
   document.querySelectorAll('#cBody [data-by]').forEach(b => b.onclick = () => pick('by', b.dataset.by));
   $('#cTbl').onclick = () => { cp.table = !cp.table; drawCmp(); $('#cTbl').focus({preventScroll:true}); };
 }
