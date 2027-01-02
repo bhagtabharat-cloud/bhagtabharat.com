@@ -45,11 +45,17 @@ function card([kind,title,l]){
  const w=l[0],place=i=>l.findIndex(z=>z.v==l[i].v)+1;
  return`<article class="hc ${kind}"><div class="ht"><h3>${esc(title)}</h3><p class="hn">${esc(w.n)}</p><p class="ha">${where(w)||'&nbsp;'}</p><p class="hv"><b>${w.v}</b> ${w.x}</p></div>`+
   `<ol>${l.slice(1,3).map((x,i)=>`<li><i>${place(i+1)}</i><span><b>${esc(x.n)}</b>${where(x)?`<small>${where(x)}</small>`:''}</span><strong>${x.v}</strong></li>`).join('')}</ol></article>`}
+// The captain who has led the most races since the records began. Stays on screen while the cards change; a tie shows every name.
+function no1(R){
+ const l=group(R,captains).sort(by(c=>c.r)),top=l.filter(c=>c.r==l[0].r);if(!top.length)return'';
+ const first=R.reduce((m,r)=>r.d<m?r.d:m,R[0].d),since=new Date(first+'T00:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+ return`<span>No. 1 captain${top.length>1?'s':''}</span> ${top.map(c=>`<b>${esc(c.n)}</b> <span>${esc(c.a)}</span>`).join(' <span>and</span> ')} <span class="n1r">${races(top[0].r)} led${top.length>1?' each':''} since ${since}</span>`}
 let timer=0;const mouse=matchMedia('(hover:hover)').matches;   // a tap on a phone must not hold the cards still
 window.bbHeroes=function(){
  const box=document.getElementById('heroes');if(!box)return;
  const S=sets(window.RACES||[],new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}));
  box.hidden=!S.length;clearInterval(timer);if(!S.length)return;
+ const one=box.querySelector('.no1');one.innerHTML=no1(window.RACES);
  const tabs=box.querySelector('.htabs'),stage=box.querySelector('.hstage'),stop=box.querySelector('.hstop');
  tabs.innerHTML=S.map((s,i)=>`<button type="button" aria-controls="hs${i}">${esc(s.t)}</button>`).join('');
  stage.innerHTML=S.map((s,i)=>`<div class="hset" id="hs${i}"><div class="hcards">${s.c.map(card).join('')}</div><p class="note">${esc(s.note)}</p></div>`).join('');
@@ -57,7 +63,7 @@ window.bbHeroes=function(){
  const show=i=>{at=i;[...stage.children].forEach((e,j)=>e.classList.toggle('on',j==i));[...tabs.children].forEach((e,j)=>e.setAttribute('aria-pressed',j==i))};
  const label=()=>{stop.hidden=S.length<2;stop.textContent=play?'Pause':'Play'};
  [...tabs.children].forEach((b,i)=>b.onclick=()=>{play=false;label();show(i)});
- stop.onclick=()=>{play=!play;label();if(play)show((at+1)%S.length)};
+ stop.onclick=()=>{play=!play;one.classList.toggle('still',!play);label();if(play)show((at+1)%S.length)};
  timer=setInterval(()=>{if(play&&!document.hidden&&!(mouse&&stage.matches(':hover')))show((at+1)%S.length)},EVERY);
  label();show(0)};
 window.bbCaptains=captains;   // [name, region] pairs for a race; the Compare tab uses the same names
@@ -66,14 +72,15 @@ let mini=0,last='',playing=!matchMedia('(prefers-reduced-motion:reduce)').matche
 window.bbChampsMini=function(){
  const box=document.getElementById('champs');if(!box)return;
  const all=sets(window.RACES||[],new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})).flatMap(s=>s.c.map(([kind,title,l])=>({kind,title,w:l[0],p:s.p})));
- const size=wide.matches?3:1,key=size+JSON.stringify(all);if(key===last)return;last=key;   // same champions after a live check: don't jump back to the first card
+ const size=wide.matches?3:1,key=size+JSON.stringify(all)+no1(window.RACES||[]);if(key===last)return;last=key;   // same champions after a live check: don't jump back to the first card
  box.hidden=!all.length;clearInterval(mini);if(!all.length)return;
  const g=[];for(let i=0;i<all.length;i+=size)g.push(all.slice(i,i+size));
+ const one=box.querySelector('.no1');one.innerHTML=no1(window.RACES);
  const stage=box.querySelector('.cstage'),stop=box.querySelector('.cstop');
  stage.innerHTML=g.map(x=>`<div class="cset">${x.map(({kind,title,w,p})=>`<div class="cm ${kind}"><small>${esc(title)}</small><b>${esc(w.n)}</b><span>${where(w)?where(w)+'<br>':''}${esc(w.m)}${w.dated?'':' '+p}</span></div>`).join('')}</div>`).join('');
  let at=0;const show=i=>{at=i;[...stage.children].forEach((e,j)=>e.classList.toggle('on',j==i))};
  const label=()=>{stop.textContent=playing?'Pause':'Play'};
- stop.onclick=()=>{playing=!playing;label();if(playing)show((at+1)%g.length)};
+ stop.onclick=()=>{playing=!playing;one.classList.toggle('still',!playing);label();if(playing)show((at+1)%g.length)};
  mini=setInterval(()=>{if(playing&&!document.hidden&&!(mouse&&stage.matches(':hover')))show((at+1)%g.length)},size==3?EVERY:5000);
  label();show(0)};
 wide.addEventListener('change',()=>window.bbChampsMini());
