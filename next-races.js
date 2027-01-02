@@ -11,7 +11,7 @@ function when(d){const t=new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{we
 const line=x=>`<b class="nd">${esc(when(x.date))}</b><span class="nt ${x.type==='Session'?'s':''}">${x.type==='Session'?'Session':'Race'}</span><i class="br"></i><span class="nc">${esc(x.club)}</span>${x.code?`<span class="nk">${esc(x.code)}</span>`:''}${x.captain?`<i class="br"></i><span class="np">Captain: <b>${esc(x.captain)}</b></span>`:''}`;
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let list=[],at=0,shown='';
-function paint(){$('next-now').innerHTML=`<span class="in1">${line(list[at])}</span>`;box.dataset.tone=at%4}   // each activity gets its own light colour
+function paint(){$('next-now').innerHTML=`<span class="in1">${line(list[at])}</span>`}
 function show(items){
  const today=day(0);
  list=(items||[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&x.date>=today&&x.club)
