@@ -1,4 +1,4 @@
-// "Our heroes" on the homepage: three cards at a time, in sets that take turns.
+// "Our champions" on the homepage: three cards at a time, in sets that take turns.
 // Worked out from window.RACES each time the page opens, so the leaders update with the race reports.
 // Captain = the name in the race report's Owner column. Name spellings follow the club captains' report.
 (function(){
@@ -37,7 +37,7 @@ function sets(R,today){
    ['club','Club with the most kids',kids(group(q,club))],['club',"Girls' champion club",girls(group(q,club),MIN.q)],['capt','Captain with the most races',led(group(q,captains))]]},
   {t:'Year '+yr,note:`Races ${yn}. Girls' share counts clubs with at least ${MIN.y} races.`,c:[
    ['club','Club with the most kids',kids(group(y,club))],['club',"Girls' champion club",girls(group(y,club),MIN.y)],['capt','Captain with the most races',led(group(y,captains))]]},
-  {t:'Special heroes',note:`Races ${yn}. Girls' share counts captains who led at least ${MIN.y} races.`,c:[
+  {t:'Special champions',note:`Races ${yn}. Girls' share counts captains who led at least ${MIN.y} races.`,c:[
    ['capt','Captain with the most kids',kids(group(y,captains))],['capt',"Girls' champion captain",girls(group(y,captains),MIN.y)],['club','Biggest race day',big]]}];
  return out.map(s=>({...s,c:s.c.filter(c=>c[2].length)})).filter(s=>s.c.length==3)}
 const where=x=>x.n==x.a?'':esc(x.a);
